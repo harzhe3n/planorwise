@@ -2,11 +2,12 @@
 
 const {
   app, BrowserWindow, ipcMain, Tray, Menu, nativeTheme, Notification, screen,
-  powerMonitor, dialog, shell, protocol, net, globalShortcut,
+  powerMonitor, dialog, shell, protocol, net, globalShortcut, safeStorage,
 } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 const { execFile } = require('child_process');
 const I18N = require('./src/shared/i18n.js');
@@ -103,6 +104,8 @@ function init() {
   powerMonitor.on('suspend', onSuspend);
   powerMonitor.on('resume', onResume);
   setInterval(tick, 1000);
+  refreshAccount();
+  setInterval(refreshAccount, 3 * HOUR);
 }
 
 function registerProtocol() {
@@ -202,6 +205,7 @@ function fromRaw(raw) {
     notes: isPlainObject(raw.notes) ? raw.notes : {},
     widget: raw.widget || null,
     heartbeat: Number(raw.heartbeat) || 0,
+    account: isPlainObject(raw.account) ? raw.account : {},
   };
   for (const c of COLLECTIONS) st[c] = Array.isArray(raw[c]) ? raw[c].filter((x) => x && typeof x.id === 'string') : [];
   if (st.active && !st.active.mode) st.active.mode = st.active.pomo ? 'pomodoro' : 'stopwatch';
@@ -251,13 +255,14 @@ function stateFor(contents) {
     const since = Date.now() - 3 * 24 * HOUR;
     return {
       settings: state.settings,
+      license: licenseInfo(),
       active: state.active,
       tasks: state.tasks,
       sessions: state.sessions.filter((s) => s.end > since),
     };
   }
-  const { notes, ...rest } = state;
-  return rest;
+  const { notes, account, ...rest } = state;
+  return { ...rest, license: licenseInfo() };
 }
 
 function sendState() {
@@ -628,6 +633,9 @@ function addTimestamp() {
 }
 
 function act(name, p = {}) {
+  // Planorwise needs an active Pro subscription.
+  // (you can always pause or end what is already running)
+  if (!licenseInfo().active && name !== 'end' && name !== 'break') { openApp('account'); return { locked: true }; }
   const now = Date.now();
   const s = state.settings;
   const a = state.active;
@@ -801,6 +809,7 @@ function onSuspend() {
 }
 
 function onResume() {
+  refreshAccount();
   if (state.active && state.active.pausedReason === 'sleep') notify(t('n.paused'), t('n.pausedSleep'), 'info');
 }
 
@@ -1405,7 +1414,161 @@ async function importBackup() {
 /* IPC                                                                 */
 /* ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ */
+/* Account & Pro license                                               */
+/*                                                                     */
+/* People sign in to your Planorwise server and redeem license keys.  */
+/* The login token is kept encrypted (Windows DPAPI via safeStorage). */
+/* Without internet the last known subscription is trusted for up to  */
+/* 7 days.                                                             */
+/* ------------------------------------------------------------------ */
+
+const PKG = require('./package.json');
+const DEFAULT_SERVER = (PKG.planorwise && PKG.planorwise.server) || '';
+const OFFLINE_GRACE = 7 * 24 * HOUR;
+let accountBusy = null;
+let lastRemind = 0;
+
+function acct() {
+  if (!state.account || typeof state.account !== 'object') state.account = {};
+  const a = state.account;
+  if (!a.deviceId) a.deviceId = crypto.randomUUID();
+  if (!a.server) a.server = DEFAULT_SERVER;
+  return a;
+}
+
+function setToken(token) {
+  const a = acct();
+  if (!token) { delete a.token; delete a.tokenEnc; return; }
+  if (safeStorage.isEncryptionAvailable()) { a.tokenEnc = safeStorage.encryptString(token).toString('base64'); delete a.token; }
+  else a.token = token;
+}
+
+function getToken() {
+  const a = acct();
+  if (a.tokenEnc) {
+    try { return safeStorage.decryptString(Buffer.from(a.tokenEnc, 'base64')); } catch (_) { return ''; }
+  }
+  return a.token || '';
+}
+
+function licenseInfo() {
+  const a = acct();
+  const now = Date.now();
+  const signedIn = !!(a.tokenEnc || a.token);
+  const proUntil = Number(a.proUntil) || 0;
+  const fresh = now - (Number(a.checkedAt) || 0) < OFFLINE_GRACE;
+  let status = 'signedout';
+  if (signedIn) {
+    if (a.problem === 'devices') status = 'devices';
+    else if (proUntil <= now) status = 'expired';
+    else if (!fresh) status = 'offline';
+    else status = 'active';
+  }
+  return {
+    active: status === 'active', status, signedIn, email: a.email || '', name: a.name || '', proUntil,
+    checkedAt: Number(a.checkedAt) || 0, server: a.server || '', devices: a.devices || [], maxDevices: a.maxDevices || 3,
+    daysLeft: proUntil > now ? Math.ceil((proUntil - now) / (24 * HOUR)) : 0,
+  };
+}
+
+async function accountCall(pathname, { method = 'GET', body, auth = true } = {}) {
+  const a = acct();
+  if (!/^https?:\/\//i.test(a.server || '')) throw new Error('noserver');
+  const headers = { 'content-type': 'application/json', 'x-device': a.deviceId, 'x-device-name': encodeURIComponent(os.hostname()) };
+  if (auth) headers.authorization = `Bearer ${getToken()}`;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 10000);
+  let r;
+  try {
+    r = await net.fetch(`${a.server.replace(/\/+$/, '')}${pathname}`, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: ctl.signal });
+  } catch (_) {
+    throw new Error('network');
+  } finally {
+    clearTimeout(timer);
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || String(r.status)); e.status = r.status; e.body = j; throw e; }
+  return j;
+}
+
+function applyUser(u) {
+  const a = acct();
+  a.email = u.email;
+  a.name = u.name;
+  a.proUntil = u.proUntil || 0;
+  a.devices = u.devices || [];
+  a.maxDevices = u.maxDevices || 3;
+  a.checkedAt = Date.now();
+  a.problem = '';
+}
+
+async function refreshAccount() {
+  if (!state || !getToken()) return licenseInfo();
+  if (accountBusy) return accountBusy;
+  const before = licenseInfo().status;
+  accountBusy = (async () => {
+    try {
+      const r = await accountCall('/api/me');
+      applyUser(r.user);
+    } catch (e) {
+      const a = acct();
+      if (e.status === 401) { setToken(''); a.proUntil = 0; }
+      else if (e.message === 'devices') { a.problem = 'devices'; if (e.body && e.body.user) a.devices = e.body.user.devices; }
+      // network problems: keep what we know (offline grace)
+    }
+    const info = licenseInfo();
+    if (info.active && info.daysLeft <= 3 && Date.now() - lastRemind > 20 * HOUR) {
+      lastRemind = Date.now();
+      notify(t('acct.endsSoon'), t('acct.endsSoonBody', { n: info.daysLeft }), 'info');
+    }
+    if (info.status !== before) commit(); else save();
+    return info;
+  })().finally(() => { accountBusy = null; });
+  return accountBusy;
+}
+
+async function accountAction(kind, p = {}) {
+  const a = acct();
+  try {
+    if (kind === 'server') {
+      const url = String(p.server || '').trim().replace(/\/+$/, '');
+      if (!/^https?:\/\/\S+$/i.test(url)) return { error: 'noserver' };
+      a.server = url;
+      save();
+      return { ok: true, license: licenseInfo() };
+    }
+    if (kind === 'signup' || kind === 'login') {
+      const r = await accountCall(`/api/auth/${kind}`, { method: 'POST', auth: false, body: { email: p.email, password: p.password, name: p.name } });
+      setToken(r.token);
+      applyUser(r.user);
+      await refreshAccount();
+      commit();
+      return { ok: true, license: licenseInfo() };
+    }
+    if (kind === 'redeem') {
+      const r = await accountCall('/api/license/redeem', { method: 'POST', body: { key: p.key } });
+      applyUser(r.user);
+      commit();
+      return { ok: true, added: r.added, license: licenseInfo() };
+    }
+    if (kind === 'refresh') { const info = await refreshAccount(); commit(); return { ok: true, license: info }; }
+    if (kind === 'logout') {
+      try { await accountCall('/api/auth/logout', { method: 'POST' }); } catch (_) { /* offline: forget locally anyway */ }
+      setToken('');
+      Object.assign(a, { email: '', name: '', proUntil: 0, checkedAt: 0, devices: [], problem: '' });
+      commit();
+      return { ok: true, license: licenseInfo() };
+    }
+  } catch (e) {
+    return { error: e.message || 'other' };
+  }
+  return { error: 'other' };
+}
+
 function registerIpc() {
+  ipcMain.handle('account', (_e, kind, p) => accountAction(String(kind), p || {}));
+  ipcMain.handle('account:token', () => (licenseInfo().active ? getToken() : ''));
   ipcMain.handle('state:get', (e) => stateFor(e.sender));
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), data: app.getPath('userData') }));
   ipcMain.handle('act', (_e, name, payload) => act(String(name), payload || {}));

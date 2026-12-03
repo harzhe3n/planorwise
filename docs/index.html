@@ -6,7 +6,7 @@
 <title>Planorwise · Plan, focus and study</title>
 <meta name="description" content="Planorwise is a free Windows app for students: a floating focus timer, planner grids, subjects and lectures, highlights and notes, flashcards with a card map, and statistics. English and Kurdish.">
 <meta property="og:title" content="Planorwise · Plan, focus and study">
-<meta property="og:description" content="A floating focus timer, planner, lecture reader, flashcards and stats in one app. Free for Windows.">
+<meta property="og:description" content="A floating focus timer, planner, lecture reader, flashcards and stats in one app, for Windows.">
 <meta property="og:image" content="https://planorwise.vercel.app/assets/home.jpg">
 <meta name="theme-color" content="#07060e">
 <link rel="canonical" href="https://planorwise.vercel.app/">
@@ -119,6 +119,8 @@ h2 { font: 800 clamp(30px, 4vw, 46px)/1.1 var(--display); letter-spacing: -.025e
 .steps { max-width: 920px; margin: 26px auto 0; padding: 22px 26px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 15px; }
 .steps b { color: var(--text); }
 .steps ol { margin: 8px 0 0; padding-inline-start: 22px; }
+.pro-note { margin: 0 auto 18px; border-color: rgba(167, 139, 250, .45); background: rgba(139, 92, 246, .1); }
+.pro-note p { margin: 6px 0 0; }
 .req { display: flex; flex-wrap: wrap; gap: 10px 26px; justify-content: center; margin-top: 22px; color: var(--faint); font-size: 14px; }
 
 footer { margin-top: 120px; border-top: 1px solid var(--border); background: rgba(7, 6, 14, .7); }
@@ -160,13 +162,13 @@ footer .brand img { width: 26px; height: 26px; }
     <div class="lang" role="group" aria-label="Language">
       <button data-lang="en" class="on">EN</button><button data-lang="ckb">کوردی</button>
     </div>
-    <a class="nav-dl" href="#download"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg><span data-i="nav.get">Get it free</span></a>
+    <a class="nav-dl" href="#download"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg><span data-i="nav.get">Download</span></a>
   </div>
 </nav>
 
 <header class="hero" id="top">
   <div class="wrap">
-    <span class="pill-tag"><i></i><span data-i="hero.tag">Free for Windows · version 2.1</span></span>
+    <span class="pill-tag"><i></i><span data-i="hero.tag">Planorwise Pro for Windows · version 2.2</span></span>
     <img class="hero-logo" src="assets/logo-mark.svg" alt="Planorwise logo">
     <h1><span data-i="hero.t1">Plan. Focus. Study.</span><br><span class="grad" data-i="hero.t2">Be wise with your time.</span></h1>
     <p class="lead" data-i="hero.lead">Planorwise puts a beautiful focus timer on your desktop and gives you everything you need to study: subjects and lectures, highlights and notes, flashcards you can map, plans you can fill, and stats that show how you improve.</p>
@@ -189,7 +191,7 @@ footer .brand img { width: 26px; height: 26px; }
   <div class="wrap">
     <div class="sec-head reveal"><div class="eyebrow" data-i="feat.eyebrow">Everything in one place</div>
       <h2 data-i="feat.title">Built for students who want to get things done</h2>
-      <p data-i="feat.sub">No accounts, no ads, no internet needed. Just open it and start.</p></div>
+      <p data-i="feat.sub">No ads. Your study data stays on your PC; your account only holds your subscription.</p></div>
     <div class="features">
       <div class="feat reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></div>
         <h3 data-i="f1.t">Floating focus timer</h3><p data-i="f1.d">A see-through widget on your desktop: stopwatch with a target, countdown or pomodoro, with skip buttons and timestamps.</p></div>
@@ -262,17 +264,19 @@ footer .brand img { width: 26px; height: 26px; }
 
 <section id="download">
   <div class="wrap">
-    <div class="sec-head reveal"><div class="eyebrow" data-i="d.e">Download</div><h2 data-i="d.t">Get Planorwise for free</h2>
+    <div class="sec-head reveal"><div class="eyebrow" data-i="d.e">Download</div><h2 data-i="d.t">Download Planorwise</h2>
       <p data-i="d.d">Choose the installer, or the portable version that runs without installing.</p></div>
+    <div class="steps reveal pro-note"><b data-i="d.proT">Planorwise Pro</b>
+      <p data-i="d.proD">Planorwise works with a Pro subscription. After installing, create an account in the app and enter your license key. To buy a key (1 month, 3 months or 1 year), contact the Planorwise team.</p></div>
     <div class="dl-grid">
       <div class="dl-card main reveal"><span class="badge" data-i="d.rec">Recommended</span><h3 data-i="d.setup">Installer</h3>
         <p data-i="d.setupD">Installs Planorwise with Desktop and Start menu shortcuts. You can choose the folder.</p>
         <a class="btn primary dl-setup" href="#" download><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5l7.5-1v7H3zM11.5 4.4L21 3v8.5h-9.5zM3 12.5h7.5v7l-7.5-1zM11.5 12.5H21V21l-9.5-1.4z"/></svg>
-          <span><span data-i="d.setupBtn">Download installer</span><small>Planorwise-Setup-2.1.0.exe · 128 MB</small></span></a></div>
+          <span><span data-i="d.setupBtn">Download installer</span><small>Planorwise-Setup-2.2.0.exe · 128 MB</small></span></a></div>
       <div class="dl-card reveal"><h3 data-i="d.port">Portable</h3>
         <p data-i="d.portD">One file that runs straight away. Good for USB sticks or computers where you can't install.</p>
         <a class="btn ghost dl-portable" href="#" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
-          <span><span data-i="d.portBtn">Download portable</span><small>Planorwise-2.1.0-portable.exe · 116 MB</small></span></a></div>
+          <span><span data-i="d.portBtn">Download portable</span><small>Planorwise-2.2.0-portable.exe · 116 MB</small></span></a></div>
     </div>
     <div class="steps reveal"><b data-i="d.warnT">Windows says “Windows protected your PC”?</b>
       <ol><li data-i="d.s1">That is normal for new apps that are not code-signed yet.</li><li data-i="d.s2">Click “More info”, then “Run anyway”.</li><li data-i="d.s3">Follow the setup. Planorwise opens when it is done.</li></ol></div>
@@ -291,8 +295,8 @@ footer .brand img { width: 26px; height: 26px; }
 <script>
 // Download links point at the newest GitHub release.
 const REL = 'https://github.com/harzhe3n/planorwise/releases/latest/download/';
-document.querySelectorAll('.dl-setup').forEach((a) => { a.href = REL + 'Planorwise-Setup-2.1.0.exe'; });
-document.querySelectorAll('.dl-portable').forEach((a) => { a.href = REL + 'Planorwise-2.1.0-portable.exe'; });
+document.querySelectorAll('.dl-setup').forEach((a) => { a.href = REL + 'Planorwise-Setup-2.2.0.exe'; });
+document.querySelectorAll('.dl-portable').forEach((a) => { a.href = REL + 'Planorwise-2.2.0-portable.exe'; });
 
 // Reveal on scroll
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 });
@@ -300,12 +304,12 @@ document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
 
 // English / Kurdish
 const CKB = {
-  'nav.features': 'تایبەتمەندییەکان', 'nav.tour': 'گەشت', 'nav.themes': 'ڕووکارەکان', 'nav.download': 'داگرتن', 'nav.get': 'بەخۆڕایی وەریبگرە',
-  'hero.tag': 'بەخۆڕایی بۆ ویندۆز · وەشانی 2.1', 'hero.t1': 'پلان بکە. سەرنج بدە. بخوێنە.', 'hero.t2': 'بە ژیرییەوە کاتەکەت بەکاربهێنە.',
+  'nav.features': 'تایبەتمەندییەکان', 'nav.tour': 'گەشت', 'nav.themes': 'ڕووکارەکان', 'nav.download': 'داگرتن', 'nav.get': 'داگرتن',
+  'hero.tag': 'Planorwise Pro بۆ ویندۆز · وەشانی 2.2', 'hero.t1': 'پلان بکە. سەرنج بدە. بخوێنە.', 'hero.t2': 'بە ژیرییەوە کاتەکەت بەکاربهێنە.',
   'hero.lead': 'Planorwise کاتژمێرێکی جوانی سەرنج لەسەر شاشەکەت دادەنێت و هەموو ئەو شتانەت پێدەدات کە بۆ خوێندن پێویستە: بابەت و لێکچەر، نیشانکردن و تێبینی، کارتی فێربوون کە دەتوانیت نەخشەیان بکێشیت، پلانی پڕکراوە و ئامار کە پیشانت دەدات چۆن باشتر دەبیت.',
   'dl.windows': 'داگرتن بۆ ویندۆز', 'dl.setupSmall': 'دامەزرێنەر · 128 مێگابایت', 'hero.tour': 'گەشتەکە ببینە',
   'hero.meta': 'ویندۆز 10 و 11 (64-بیت) · ئینگلیزی و کوردی · داتاکانت لەسەر کۆمپیوتەرەکەت دەمێننەوە',
-  'feat.eyebrow': 'هەموو شتێک لە یەک شوێندا', 'feat.title': 'دروستکراوە بۆ ئەو قوتابیانەی دەیانەوێت کارەکانیان تەواو بکەن', 'feat.sub': 'بێ هەژمار، بێ ڕیکلام، بێ ئینتەرنێت. تەنها بیکەرەوە و دەست پێبکە.',
+  'feat.eyebrow': 'هەموو شتێک لە یەک شوێندا', 'feat.title': 'دروستکراوە بۆ ئەو قوتابیانەی دەیانەوێت کارەکانیان تەواو بکەن', 'feat.sub': 'بێ ڕیکلام. داتای خوێندنەکەت لەسەر کۆمپیوتەرەکەت دەمێنێتەوە؛ هەژمارەکەت تەنها بەشداریکردنەکەت هەڵدەگرێت.',
   'f1.t': 'کاتژمێری سەرنجی سەر شاشە', 'f1.d': 'ویجێتێکی ڕوون لەسەر شاشەکەت: کاتپێو بە ئامانج، ژمێرەری پێچەوانە یان پۆمۆدۆرۆ، لەگەڵ دوگمەی بازدان و تۆماری کات.',
   'f2.t': 'بابەت و لێکچەر', 'f2.d': 'بابەتێک دروست بکە، لێکچەرەکانی باربکە (PDF، Word، PowerPoint) و بە وردی ببینە چەندت تەواو کردووە.',
   'f3.t': 'نیشانکردن و تێبینی', 'f3.d': 'سلایدەکانت بخوێنەوە، بە پێنج ڕەنگ نیشانیان بکە، لە تەنیشت لاپەڕەکە تێبینی بنووسە.',
@@ -326,7 +330,7 @@ const CKB = {
   't4.e': 'ئامار', 't4.t': 'بزانە ئایا باشتر دەبیت', 't4.d': 'هەموو ڕۆژ، هەفتە و مانگێک بەراورد بە پێشوو، بەپێی ئەرک دابەشکراو، لەگەڵ باشترین کاتژمێرەکانت.',
   't4.l1': 'ناونانی هەر ڕۆژ، هەفتە یان مانگێک', 't4.l2': 'هەناردە بۆ ئێکسڵ', 't4.l3': 'ئامانجی ڕۆژانە و زنجیرە',
   'th.e': 'بیکە بە هی خۆت', 'th.t': 'ویجێتێک بۆ هەموو شاشەیەک', 'th.d': 'ڕووکارێک هەڵبژێرە، قەبارە و ڕوونی بگۆڕە، یان بیکە بە کاتژمێرێکی بچووک.',
-  'd.e': 'داگرتن', 'd.t': 'Planorwise بەخۆڕایی وەربگرە', 'd.d': 'دامەزرێنەر هەڵبژێرە، یان وەشانی گوازراوە کە بەبێ دامەزراندن کار دەکات.',
+  'd.e': 'داگرتن', 'd.t': 'داگرتنی Planorwise', 'd.proT': 'Planorwise Pro', 'd.proD': 'Planorwise بە بەشداریکردنی Pro کار دەکات. دوای دامەزراندن، لە بەرنامەکەدا هەژمارێک دروست بکە و کلیلی مۆڵەتەکەت بنووسە. بۆ کڕینی کلیل (1 مانگ، 3 مانگ یان 1 ساڵ)، پەیوەندی بە تیمی Planorwise ەوە بکە.', 'd.d': 'دامەزرێنەر هەڵبژێرە، یان وەشانی گوازراوە کە بەبێ دامەزراندن کار دەکات.',
   'd.rec': 'پێشنیارکراو', 'd.setup': 'دامەزرێنەر', 'd.setupD': 'Planorwise دادەمەزرێنێت لەگەڵ کورتەڕێ لەسەر مێز و لیستی دەستپێک.', 'd.setupBtn': 'داگرتنی دامەزرێنەر',
   'd.port': 'گوازراوە', 'd.portD': 'یەک فایل کە یەکسەر کار دەکات. باشە بۆ فلاش یان ئەو کۆمپیوتەرانەی ناتوانیت تێیاندا دابمەزرێنیت.', 'd.portBtn': 'داگرتنی گوازراوە',
   'd.warnT': 'ویندۆز دەڵێت «Windows protected your PC»؟', 'd.s1': 'ئەمە ئاساییە بۆ بەرنامە نوێیەکان کە هێشتا واژۆ نەکراون.', 'd.s2': 'کرتە لە «More info» بکە، پاشان «Run anyway».', 'd.s3': 'دامەزراندنەکە تەواو بکە. Planorwise خۆی دەکرێتەوە.',

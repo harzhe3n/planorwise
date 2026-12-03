@@ -1,6 +1,6 @@
 // Settings: language, look & themes, widget, days & goal, alerts, system,
 // data and about.
-import { t, ic, esc, FT, store, toast } from '../core.js';
+import { t, ic, esc, FT, store, toast, router } from '../core.js';
 
 let el = null;
 let info = null;
@@ -27,6 +27,10 @@ function render() {
   const s = store.S.settings;
   el.innerHTML = `
     <header class="page-head"><div><h1>${esc(t('nav.settings'))}</h1><p class="muted">${esc(t('set.sub'))}</p></div></header>
+
+    <section class="card acct-mini">${(() => { const l = store.S.license || {}; return `<span class="pro-badge big">PRO</span>
+      <div class="am-text"><b>${esc(l.name || '')}</b><small class="muted">${esc(l.email || '')} · ${esc(l.proUntil ? t('acct.until', { d: I18N.fmtDate(l.proUntil, 'long') }) : '')}</small></div>
+      <button class="btn sm" id="acctOpen">${ic('users')}<span>${esc(t('acct.manage'))}</span></button>`; })()}</section>
 
     <section class="card">
       <div class="card-head"><h2>${ic('globe')}${esc(t('set.language'))}</h2></div>
@@ -120,6 +124,7 @@ function bind() {
   q('#dayStart').addEventListener('change', (e) => upd({ dayStartHour: Number(e.target.value) }));
   q('#weekStart').addEventListener('change', (e) => upd({ weekStartsOn: Number(e.target.value) }));
   q('#eye').addEventListener('change', (e) => upd({ eyeReminderMin: Number(e.target.value) }));
+  q('#acctOpen').addEventListener('click', () => router.go('account'));
   q('#showW').addEventListener('click', () => api.showWidget());
   q('#resetW').addEventListener('click', () => api.resetWidget());
   q('#csv').addEventListener('click', () => api.exportCSV());

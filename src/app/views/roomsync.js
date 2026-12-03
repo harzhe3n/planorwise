@@ -34,6 +34,7 @@ export function configured(cfg) {
 // What went wrong, in words the UI can translate.
 export function errorKind(e) {
   const msg = String((e && (e.message || e.error)) || e || '');
+  if (/^pro$/.test(msg)) return 'pro';
   if (/^(key|401)$/.test(msg) || /\bkey\b/.test(msg)) return 'key';
   if (/notfound/.test(msg)) return 'notfound';
   if (/notserver/.test(msg)) return 'notserver';
@@ -49,7 +50,7 @@ async function call(cfg, path, opts = {}) {
     const r = await fetch(`${base(cfg)}${path}`, {
       ...opts,
       signal: ctl.signal,
-      headers: { 'content-type': 'application/json', 'x-room-key': cfg.key || '', ...(opts.headers || {}) },
+      headers: { 'content-type': 'application/json', 'x-room-key': cfg.key || '', ...(cfg.token ? { authorization: `Bearer ${cfg.token}` } : {}), ...(opts.headers || {}) },
     });
     const body = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(body.error || String(r.status));
@@ -109,7 +110,7 @@ export class Room {
     try { ws = new WebSocket(wsUrl(this.cfg)); } catch (e) { this.fail(e); return; }
     this.ws = ws;
     this.setStatus(this.items.size ? 'offline' : 'connecting');
-    ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', code: this.code, key: this.cfg.key || '', me: this.me() }));
+    ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', code: this.code, key: this.cfg.key || '', token: this.cfg.token || '', me: this.me() }));
     ws.onmessage = (ev) => {
       let m;
       try { m = JSON.parse(ev.data); } catch (_) { return; }
@@ -162,7 +163,7 @@ export class Room {
       this.members = m.members || [];
       this.emit('presence');
     } else if (m.t === 'error') {
-      if (!this.loaded && ['notfound', 'key'].includes(m.error)) { this.fail(new Error(m.error)); return; }
+      if (!this.loaded && ['notfound', 'key', 'pro'].includes(m.error)) { this.fail(new Error(m.error)); return; }
       this.emit('error', new Error(m.error));
     }
   }

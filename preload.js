@@ -21,6 +21,8 @@ contextBridge.exposeInMainWorld('api', {
   getNote: (key) => ipcRenderer.invoke('note:get', key),
   saveNote: (key, html) => ipcRenderer.invoke('note:save', key, html),
   appInfo: () => ipcRenderer.invoke('app:info'),
+  account: (kind, payload) => ipcRenderer.invoke('account', kind, payload),
+  accountToken: () => ipcRenderer.invoke('account:token'),
 
   pickDocs: (subjectId) => ipcRenderer.invoke('docs:pick', subjectId),
   importDocs: (paths, subjectId) => ipcRenderer.invoke('docs:import', paths, subjectId),

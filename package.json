@@ -1,7 +1,7 @@
 {
   "name": "planorwise",
   "productName": "Planorwise",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Planorwise: plan, focus and study. A floating timer widget, planner grids, a PDF/Word/PowerPoint reader with highlights and notes, flashcards and statistics.",
   "author": "Planorwise",
   "main": "main.js",
@@ -85,5 +85,8 @@
     "portable": {
       "artifactName": "Planorwise-${version}-portable.${ext}"
     }
+  },
+  "planorwise": {
+    "server": "https://203-161-50-135.sslip.io"
   }
 }

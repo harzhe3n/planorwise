@@ -11,6 +11,7 @@ import tasks from './views/tasks.js';
 import stats from './views/stats.js';
 import shortcuts from './views/shortcuts.js';
 import settings from './views/settings.js';
+import account from './views/account.js';
 
 const VIEWS = [
   ['home', 'home', home],
@@ -25,12 +26,18 @@ const VIEWS = [
   ['settings', 'sliders', settings],
 ];
 
+// Pages that are not in the sidebar.
+const HIDDEN = [['account', 'lock', account]];
+const findView = (id) => VIEWS.find((x) => x[0] === id) || HIDDEN.find((x) => x[0] === id);
+const unlocked = () => !!(store.S && store.S.license && store.S.license.active);
+
 const viewRoot = document.getElementById('view');
 const nav = document.getElementById('nav');
 const sideTimer = document.getElementById('sideTimer');
 let cur = null;
 let pending = false;
 let lang = null;
+let wasLocked = false;
 
 function applyLook(S) {
   const s = S.settings;
@@ -42,6 +49,7 @@ function applyLook(S) {
   html.classList.toggle('dark', dark);
   html.classList.toggle('light', !dark);
   document.body.dataset.theme = s.theme;
+  document.body.classList.toggle('locked', !unlocked());
   document.title = `Planorwise · ${t(`nav.${router.id || 'home'}`)}`;
 }
 
@@ -67,7 +75,8 @@ function updateBadges() {
 }
 
 function go(id, arg) {
-  const v = VIEWS.find((x) => x[0] === id);
+  if (store.S && !unlocked()) id = 'account'; // everything needs Planorwise Pro
+  const v = findView(id);
   if (!v) return;
   if (cur && cur.leave) cur.leave();
   router.id = id;
@@ -119,6 +128,10 @@ function onState(st) {
   }
   if (first) return;
   updateBadges();
+  // the subscription started or ended
+  if (!unlocked() && router.id !== 'account') { go('account'); return; }
+  if (unlocked() && router.id === 'account' && wasLocked) { wasLocked = false; go('home'); return; }
+  wasLocked = !unlocked();
   refresh();
 }
 
@@ -182,5 +195,6 @@ initTips();
 api.getState().then((st) => {
   onState(st);
   const start = location.hash.slice(1);
-  go(VIEWS.some((v) => v[0] === start) ? start : 'home');
+  wasLocked = !unlocked();
+  go(findView(start) ? start : 'home');
 });

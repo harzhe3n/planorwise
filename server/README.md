@@ -19,7 +19,8 @@ ROOM_KEY=choose-a-password PORT=8787 node server.js
 |---|---|---|
 | `PORT` | `8787` | Port to listen on |
 | `HOST` | `0.0.0.0` | Address to listen on (use `127.0.0.1` behind a proxy) |
-| `ROOM_KEY` | *(none)* | Server password. Without it, anyone who finds the address can create rooms. |
+| `ROOM_KEY` | *(none)* | Server password for rooms when accounts are off. |
+| `ADMIN_KEY` | *(none)* | Turns on accounts, Pro and license keys, and the admin page at `/admin`. |
 | `DATA_DIR` | `./data` | Where rooms are saved |
 
 Check it works by opening `http://your-server:8787/api/health`. You should see
@@ -87,6 +88,32 @@ Open **Rooms**, enter the server address (e.g. `https://rooms.vayno.dev`), the
 password and your name, then make a room. **Invite** gives you a text that
 starts with `PW1.`. Send it to your friends: it contains the address, the
 password and the room code, so they only need to paste it.
+
+## Accounts, Pro and license keys
+
+Set `ADMIN_KEY` to turn on accounts. Planorwise then needs every user to sign
+in with an account that has active **Pro**, and rooms use that account
+instead of `ROOM_KEY`.
+
+```bash
+ADMIN_KEY=a-long-secret PORT=8787 node server.js
+```
+
+Selling works with **manual license keys**:
+
+1. Someone pays you (FIB, FastPay, Zain Cash, cash…).
+2. Open `https://your-server/admin`, enter the `ADMIN_KEY`, and create a key:
+   1 month, 3 months, 6 months or 1 year. Add a note such as who paid and how.
+3. Send them the key (`PW-XXXX-XXXX-XXXX-XXXX`). In the app they create an
+   account and enter it. Each key adds its days to the subscription, so a
+   second key extends it.
+
+On the admin page you can also see every account, add 30 days, reset an
+account's PCs (each account can be used on 3 PCs), block an account, and
+revoke unused keys.
+
+Accounts and keys are saved in `data/accounts.json`. Back this file up.
+Passwords are stored as scrypt hashes, never as plain text.
 
 ## Security
 

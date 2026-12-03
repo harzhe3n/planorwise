@@ -1416,3 +1416,49 @@ html.light .grade.easy b { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---------------- account & Pro ---------------- */
+
+body.locked #nav, body.locked #sideTimer { visibility: hidden; }
+.ac-wrap { min-height: calc(100vh - 80px); display: grid; place-items: center; padding: 20px 0; }
+.ac-card { width: min(440px, 100%); display: flex; flex-direction: column; gap: 12px; padding: 28px; box-shadow: 0 30px 80px rgba(76, 29, 149, .35); animation: pop-in .45s both; }
+.ac-card h2 { margin: 6px 0 0; font: 800 24px var(--font-display); }
+.ac-card > p { margin: 0; }
+.ac-brand { display: flex; align-items: center; gap: 10px; }
+.ac-logo { width: 46px; height: 46px; filter: drop-shadow(0 8px 20px color-mix(in srgb, var(--accent) 55%, transparent)); }
+.ac-brand .wordmark { font-size: 24px; }
+.pro-badge { padding: 3px 9px; border-radius: 8px; font: 800 11px var(--font-display); letter-spacing: .08em; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 45%, transparent); }
+.pro-badge.big { font-size: 15px; padding: 8px 12px; border-radius: 12px; }
+.ac-tabs { align-self: stretch; }
+.ac-tabs .seg-b { flex: 1; justify-content: center; }
+.ac-form { display: flex; flex-direction: column; gap: 10px; }
+.ac-form small { font-size: 11.5px; }
+.btn.wide { width: 100%; justify-content: center; padding-block: 12px; }
+.btn.loading { opacity: .7; pointer-events: none; }
+.ac-key { font-family: var(--font-mono, Consolas, monospace); letter-spacing: .06em; text-transform: uppercase; direction: ltr; text-align: center; font-size: 15px; }
+.ac-msg { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px; font-size: 13.5px; }
+.ac-msg.bad { color: #ff7a7a; background: rgba(229, 72, 77, .12); }
+.ac-msg.good { color: #2fd16a; background: rgba(47, 209, 106, .12); }
+.ac-server-link { display: inline-flex; align-items: center; gap: 6px; align-self: center; font-size: 12px; color: var(--muted); text-decoration: none; font-weight: 500; }
+.ac-server { display: flex; gap: 6px; }
+.ac-server .input { flex: 1; direction: ltr; font-size: 12.5px; }
+.ac-buy { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); color: var(--muted); font-size: 13px; }
+.ac-buy svg { color: var(--accent); flex: none; margin-top: 2px; }
+.ac-foot { justify-content: space-between; }
+.ac-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.ac-pro { background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 22%, var(--surface)), var(--surface) 65%); }
+.ac-pro-top { display: flex; align-items: center; gap: 14px; }
+.ac-pro-top h2 { margin: 0; }
+.ac-pro-top p { margin: 2px 0 0; }
+.ac-days { display: flex; align-items: baseline; gap: 8px; margin: 18px 0 8px; }
+.ac-days b { font: 800 52px/1 var(--font-display); background: linear-gradient(120deg, #fff, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ac-bar { height: 8px; border-radius: 8px; background: var(--track); overflow: hidden; margin-bottom: 18px; }
+.ac-bar i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+.ac-pro h3, .ac-grid h3 { font-size: 14px; margin: 16px 0 8px; }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.ac-devs { display: flex; flex-direction: column; gap: 6px; }
+.ac-dev { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); font-size: 13px; }
+.ac-dev span { flex: 1; }
+.acct-mini { display: flex; align-items: center; gap: 14px; }
+.am-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+@media (max-width: 980px) { .ac-grid { grid-template-columns: 1fr; } }

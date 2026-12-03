@@ -432,3 +432,21 @@ html[dir="rtl"] .card.compact { padding: 8px 8px 8px 18px; }
 
 /* colour dots for tasks (dark/light series from the chart palette) */
 body { --s0: #3987e5; --s1: #d95926; --s2: #199e70; --s3: #c98500; --s4: #d55181; --s5: #0ca30c; --s6: #9085e9; --s7: #e66767; }
+
+/* ---------------- Pro lock ---------------- */
+
+.pro-lock {
+  position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; gap: 14px; padding: 18px 22px; border-radius: inherit;
+  background: radial-gradient(120% 140% at 15% 10%, rgba(139, 92, 246, .45), transparent 60%), rgba(10, 8, 20, .92);
+  color: #f4f2fb; text-shadow: none; animation: card-in .4s cubic-bezier(.2, .9, .3, 1.2);
+}
+.pl-logo { width: 58px; height: 58px; flex: none; filter: drop-shadow(0 8px 20px rgba(139, 92, 246, .6)); }
+.pl-logo svg { width: 100%; height: 100%; display: block; }
+.pl-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pl-text b { font-size: 17px; font-weight: 700; }
+.pl-text small { font-size: 12.5px; color: rgba(228, 220, 255, .75); line-height: 1.35; }
+.pl-btn { flex: none; padding: 10px 16px; border-radius: 14px; font-weight: 700; font-size: 13.5px; color: #fff; background: linear-gradient(135deg, #8b5cf6, #d946ef); box-shadow: 0 8px 24px rgba(139, 92, 246, .5); }
+.pl-btn:hover { filter: brightness(1.1); }
+.card.pro-locked.compact .pl-text small { display: none; }
+.card.pro-locked.compact .pro-lock { padding: 8px 12px; gap: 8px; }
+.card.pro-locked.compact .pl-logo { width: 34px; height: 34px; }

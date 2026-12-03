@@ -17,7 +17,8 @@ const { WebSocketServer } = require('ws');
 
 const PORT = Number(process.env.PORT) || 8787;
 const HOST = process.env.HOST || '0.0.0.0';
-const KEY = process.env.ROOM_KEY || ''; // optional password for this server
+const KEY = process.env.ROOM_KEY || ''; // optional password for this server (without accounts)
+const ADMIN_KEY = process.env.ADMIN_KEY || ''; // turns on accounts + license keys (/admin)
 const DATA = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
 const VERSION = '1.0.0';
 
@@ -26,6 +27,11 @@ const KINDS = new Set(['rmap', 'rnode', 'rlink', 'rnote', 'rplan', 'msg']);
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 fs.mkdirSync(DATA, { recursive: true });
+
+// With ADMIN_KEY set, rooms need a signed-in account with active Pro.
+const acc = ADMIN_KEY ? require('./accounts.js')({ dataDir: DATA, adminKey: ADMIN_KEY, buyText: process.env.BUY_TEXT || '', buyUrl: process.env.BUY_URL || '' }) : null;
+const bearer = (req) => (String(req.headers.authorization || '').match(/^Bearer\s+(\S+)$/) || [])[1] || '';
+const roomAllowed = (token, key) => (acc ? !!acc.verifyPro(token) : !KEY || key === KEY);
 
 /* ---------------- storage ---------------- */
 
@@ -83,20 +89,23 @@ function send(res, status, body) {
   res.writeHead(status, {
     'Content-Type': 'application/json',
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'content-type, x-room-key',
+    'Access-Control-Allow-Headers': 'content-type, authorization, x-room-key',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   });
   res.end(JSON.stringify(body));
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204, {});
   const url = new URL(req.url, 'http://x');
+  if (acc) {
+    try { if (await acc.handle(req, res, url)) return undefined; } catch (e) { console.error(e); return send(res, 500, { error: 'server' }); }
+  }
   if (req.method === 'GET' && (url.pathname === '/api/health' || url.pathname === '/')) {
-    return send(res, 200, { ok: true, app: 'planorwise-rooms', version: VERSION, needsKey: !!KEY });
+    return send(res, 200, { ok: true, app: 'planorwise-rooms', version: VERSION, needsKey: !acc && !!KEY, accounts: !!acc });
   }
   if (req.method === 'POST' && url.pathname === '/api/rooms') {
-    if (KEY && req.headers['x-room-key'] !== KEY) return send(res, 401, { error: 'key' });
+    if (!roomAllowed(bearer(req), req.headers['x-room-key'])) return send(res, 401, { error: acc ? 'pro' : 'key' });
     let body = '';
     req.on('data', (c) => { body += c; if (body.length > 4096) req.destroy(); });
     req.on('end', () => {
@@ -160,7 +169,7 @@ wss.on('connection', (ws) => {
     if (m.t === 'ping') return reply({ t: 'pong' });
 
     if (m.t === 'hello') {
-      if (KEY && m.key !== KEY) { reply({ t: 'error', error: 'key' }); return ws.close(); }
+      if (!roomAllowed(m.token, m.key)) { reply({ t: 'error', error: acc ? 'pro' : 'key' }); return ws.close(); }
       const code = String(m.code || '').toUpperCase();
       const room = validCode(code) && loadRoom(code);
       if (!room) { reply({ t: 'error', error: 'notfound' }); return ws.close(); }
@@ -252,6 +261,7 @@ setInterval(() => {
 wss.on('connection', (ws) => { ws.isAlive = true; ws.on('pong', () => { ws.isAlive = true; }); });
 
 function shutdown() {
+  if (acc) acc.flush();
   console.log('saving rooms…');
   for (const room of rooms.values()) if (room.dirty) {
     const out = { code: room.code, name: room.name, createdBy: room.createdBy, createdAt: room.createdAt, items: [...room.items.values()] };
@@ -263,5 +273,5 @@ process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
 server.listen(PORT, HOST, () => {
-  console.log(`Planorwise room server ${VERSION} on http://${HOST}:${PORT}  (data: ${DATA}${KEY ? ', password on' : ''})`);
+  console.log(`Planorwise server ${VERSION} on http://${HOST}:${PORT}  (data: ${DATA}${acc ? ', accounts on, admin page at /admin' : KEY ? ', room password on' : ''})`);
 });

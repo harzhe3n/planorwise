@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Planorwise admin</title>
+<style>
+:root { --bg: #07060e; --card: #14111f; --card2: #1d1930; --line: rgba(255,255,255,.09); --text: #f4f2fb; --muted: #a8a3c0; --accent: #8b5cf6; --accent2: #d946ef; --green: #2fd16a; --red: #ff6b6b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(900px 500px at 10% -10%, rgba(124,58,237,.35), transparent), var(--bg); color: var(--text); font: 14.5px/1.5 "Segoe UI", system-ui, sans-serif; min-height: 100vh; }
+.wrap { width: min(1100px, 100% - 32px); margin: 0 auto; padding: 28px 0 60px; }
+h1 { font-size: 26px; margin: 0; } h1 span { color: #a78bfa; }
+h2 { font-size: 17px; margin: 0 0 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin-top: 16px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+input, select { background: var(--card2); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 9px 11px; font: inherit; min-width: 0; }
+button { background: var(--card2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+button.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); border: 0; }
+button.sm { padding: 4px 9px; font-size: 12.5px; }
+button.danger { color: var(--red); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.stat { background: var(--card2); border-radius: 14px; padding: 14px; } .stat b { font-size: 26px; display: block; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { color: var(--muted); font-weight: 600; font-size: 12px; }
+code { font-family: Consolas, monospace; font-size: 13px; background: var(--card2); padding: 2px 6px; border-radius: 6px; }
+.ok { color: var(--green); } .bad { color: var(--red); } .muted { color: var(--muted); }
+.new-keys { white-space: pre; font-family: Consolas, monospace; background: var(--card2); border-radius: 12px; padding: 12px; margin-top: 12px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tabs { display: flex; gap: 6px; } .tabs button.on { border-color: var(--accent); }
+#login { max-width: 380px; margin: 14vh auto; }
+.hide { display: none !important; }
+.scroll { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="login" class="card">
+    <h1>Planor<span>wise</span> admin</h1>
+    <p class="muted">Enter the ADMIN_KEY from your server.</p>
+    <div class="row"><input id="ak" type="password" placeholder="Admin key" style="flex:1"><button class="primary" id="go">Open</button></div>
+    <p id="lerr" class="bad"></p>
+  </div>
+
+  <div id="app" class="hide">
+    <div class="top"><h1>Planor<span>wise</span> admin</h1><button id="out" class="sm">Lock</button></div>
+    <div class="card stats"><div class="stat"><span class="muted">Accounts</span><b id="sUsers">0</b></div>
+      <div class="stat"><span class="muted">Active Pro</span><b id="sPro" class="ok">0</b></div>
+      <div class="stat"><span class="muted">Unused keys</span><b id="sKeys">0</b></div></div>
+
+    <div class="card">
+      <h2>Create license keys</h2>
+      <div class="row">
+        <label>Length<select id="days"><option value="30">1 month (30 days)</option><option value="90">3 months (90 days)</option><option value="180">6 months</option><option value="365">1 year (365 days)</option><option value="7">7 days (trial)</option></select></label>
+        <label>How many<input id="count" type="number" min="1" max="200" value="1" style="width:90px"></label>
+        <label style="flex:1">Note (who bought it, how they paid)<input id="note" placeholder="e.g. Ali, FIB, 5000 IQD"></label>
+        <button class="primary" id="make">Create</button>
+      </div>
+      <div id="made" class="new-keys hide"></div>
+    </div>
+
+    <div class="card">
+      <div class="top"><div class="tabs"><button class="on" data-t="keys">Keys</button><button data-t="users">Accounts</button></div>
+        <input id="q" placeholder="Search" style="max-width:240px"></div>
+      <div class="scroll"><table id="tbl"></table></div>
+    </div>
+  </div>
+</div>
+<script>
+let KEY = sessionStorage.getItem('pwak') || '';
+let data = null; let tab = 'keys';
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const day = (t) => (t ? new Date(t).toLocaleString() : '—');
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-admin-key': KEY }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+async function load() {
+  data = await api('/api/admin/overview');
+  $('#sUsers').textContent = data.stats.users; $('#sPro').textContent = data.stats.pro; $('#sKeys').textContent = data.stats.unused;
+  draw();
+}
+function draw() {
+  const q = $('#q').value.toLowerCase();
+  if (tab === 'keys') {
+    const rows = data.keys.filter((k) => !q || (k.key + k.note + k.usedByEmail).toLowerCase().includes(q));
+    $('#tbl').innerHTML = '<tr><th>Key</th><th>Length</th><th>Note</th><th>Created</th><th>Status</th><th></th></tr>' + rows.map((k) => `<tr>
+      <td><code>${esc(k.key)}</code> <button class="sm" data-copy="${esc(k.key)}">Copy</button></td><td>${k.days} days</td><td>${esc(k.note)}</td><td class="muted">${day(k.created)}</td>
+      <td>${k.revoked ? '<span class="bad">Revoked</span>' : k.usedBy ? `<span class="ok">Used</span> <span class="muted">by ${esc(k.usedByEmail)}, ${day(k.usedAt)}</span>` : 'Not used yet'}</td>
+      <td>${k.usedBy ? '' : `<button class="sm ${k.revoked ? '' : 'danger'}" data-revoke="${esc(k.key)}">${k.revoked ? 'Restore' : 'Revoke'}</button>`}</td></tr>`).join('');
+  } else {
+    const now = Date.now();
+    const rows = data.users.filter((u) => !q || (u.email + u.name).toLowerCase().includes(q));
+    $('#tbl').innerHTML = '<tr><th>Account</th><th>Pro until</th><th>Devices</th><th>Joined</th><th></th></tr>' + rows.map((u) => `<tr>
+      <td><b>${esc(u.name)}</b><br><span class="muted">${esc(u.email)}</span>${u.banned ? ' <span class="bad">blocked</span>' : ''}</td>
+      <td>${u.proUntil > now ? `<span class="ok">${day(u.proUntil)}</span>` : '<span class="muted">No Pro</span>'}</td>
+      <td>${u.devices.length} / ${u.maxDevices}</td><td class="muted">${day(u.created)}</td>
+      <td><button class="sm" data-add="${u.id}">+30 days</button> <button class="sm" data-devs="${u.id}">Reset devices</button>
+        <button class="sm danger" data-ban="${u.id}" data-b="${u.banned ? 0 : 1}">${u.banned ? 'Unblock' : 'Block'}</button></td></tr>`).join('');
+  }
+}
+async function open() {
+  try { await load(); sessionStorage.setItem('pwak', KEY); $('#login').classList.add('hide'); $('#app').classList.remove('hide'); }
+  catch (e) { $('#lerr').textContent = e.message === 'noadmin' ? 'Set ADMIN_KEY on the server first.' : 'Wrong admin key.'; sessionStorage.removeItem('pwak'); }
+}
+$('#go').onclick = () => { KEY = $('#ak').value.trim(); open(); };
+$('#ak').onkeydown = (e) => { if (e.key === 'Enter') $('#go').click(); };
+$('#out').onclick = () => { sessionStorage.removeItem('pwak'); location.reload(); };
+$('#q').oninput = draw;
+document.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { tab = b.dataset.t; document.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('on', x === b)); draw(); });
+$('#make').onclick = async () => {
+  const r = await api('/api/admin/keys', { days: Number($('#days').value), count: Number($('#count').value), note: $('#note').value });
+  $('#made').textContent = r.keys.join('\n'); $('#made').classList.remove('hide');
+  navigator.clipboard && navigator.clipboard.writeText(r.keys.join('\n')).catch(() => {});
+  load();
+};
+$('#tbl').onclick = async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.copy) { navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; return; }
+  if (b.dataset.revoke) await api('/api/admin/revoke', { key: b.dataset.revoke });
+  if (b.dataset.add) await api('/api/admin/user', { id: b.dataset.add, addDays: 30 });
+  if (b.dataset.devs) await api('/api/admin/user', { id: b.dataset.devs, resetDevices: true });
+  if (b.dataset.ban && confirm(b.dataset.b === '1' ? 'Block this account? It is signed out everywhere.' : 'Unblock this account?')) await api('/api/admin/user', { id: b.dataset.ban, banned: b.dataset.b === '1' });
+  load();
+};
+if (KEY) open();
+</script>
+</body>
+</html>

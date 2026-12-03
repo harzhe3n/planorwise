@@ -50,6 +50,7 @@ function setText(el, s) {
 
 api.getState().then(apply);
 api.onState(apply);
+document.getElementById('plBtn').addEventListener('click', () => api.openApp('account'));
 api.onEvent(onEvent);
 
 function apply(st) {
@@ -63,6 +64,17 @@ function apply(st) {
   card.classList.toggle('compact', s.compact);
   card.classList.toggle('autohide', s.autoHideControls);
   $('lock').hidden = !s.clickThrough;
+  // Planorwise Pro needed: show a sign-in card instead of the timer
+  const locked = !!(S.license && !S.license.active);
+  card.classList.toggle('pro-locked', locked);
+  $('proLock').hidden = !locked;
+  if (locked) {
+    if (!$('plLogo').firstChild) $('plLogo').innerHTML = ICONS.logo('pl-mark');
+    const st = S.license.status;
+    $('plTitle').textContent = t(st === 'signedout' ? 'acct.wSignin' : st === 'offline' ? 'acct.wOffline' : 'acct.wExpired');
+    $('plSub').textContent = t(st === 'signedout' ? 'acct.wSigninSub' : 'acct.wExpiredSub');
+    $('plBtn').textContent = t(st === 'signedout' ? 'acct.loginBtn' : 'acct.activate');
+  }
   if (s.clickThrough) setIcon($('lock'), ICONS.svg('lock'), 'lock');
   stage.style.transform = s.widgetScale !== 1 ? `scale(${s.widgetScale})` : '';
   labels();

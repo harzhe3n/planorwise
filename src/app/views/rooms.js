@@ -20,7 +20,14 @@ let editingCfg = false;
 let busy = false;
 let lastPresence = '';
 
-const cfg = () => store.S.settings.online;
+let token = ''; // your Planorwise login, used to enter rooms on your server
+async function ensureToken() { token = await api.accountToken(); return token; }
+// Rooms use your account: its server, name and login.
+const cfg = () => {
+  const o = store.S.settings.online;
+  const l = store.S.license || {};
+  return l.active ? { ...o, url: l.server, name: l.name, key: '', token } : { ...o, token: '' };
+};
 const saveCfg = (patch) => api.updateSettings({ online: patch });
 const COLORS = [0, 1, 2, 3, 4, 5, 6, 7];
 
@@ -120,7 +127,7 @@ function lobbyHtml() {
         <span class="rc-ic">${ic('users')}</span><div class="rc-text"><b>${esc(r.name || r.code)}</b><small class="muted">${esc(r.code)} · ${esc(r.at ? FT.fmtTime(r.at, store.S.settings.clock24) : '')}</small></div>
         <button class="icon-btn sm" data-forget="${esc(r.code)}" title="${esc(t('room.forget'))}">${ic('close')}</button></div>`).join('')}</div>`
     : emptyState('users', t('room.noRooms'), t('room.noRoomsText'), `<button class="btn primary" id="rNew2">${ic('plus')}<span>${esc(t('room.new'))}</span></button>`)}
-    <p class="room-conn muted">${ic('globe')}<span>${esc(t('room.connectedAs', { host, name: c.name }))}</span><button class="link-btn" id="rEditCfg">${esc(t('room.change'))}</button></p>`;
+    <p class="room-conn muted">${ic('globe')}<span>${esc(t('room.connectedAs', { host, name: c.name }))}</span>${store.S.license && store.S.license.active ? '' : `<button class="link-btn" id="rEditCfg">${esc(t('room.change'))}</button>`}</p>`;
 }
 
 function bindLobby() {
@@ -143,13 +150,15 @@ function bindLobby() {
   }));
   const n2 = q('#rNew2');
   if (n2) n2.addEventListener('click', newRoom);
-  q('#rEditCfg').addEventListener('click', () => { editingCfg = true; render(); });
+  const ec = q('#rEditCfg');
+  if (ec) ec.addEventListener('click', () => { editingCfg = true; render(); });
 }
 
 async function newRoom() {
   const name = await prompt(t('room.new'), '', { placeholder: t('room.roomNamePh'), icon: 'users', ok: t('plan.create') });
   if (!name) return;
   try {
+    await ensureToken();
     const code = await createRoom(cfg(), name);
     await joinRoom(code, true);
   } catch (e) { toast(errText(e), 'warn'); }
@@ -158,6 +167,7 @@ async function newRoom() {
 async function joinRoom(code, created) {
   if (busy) return;
   busy = true;
+  await ensureToken();
   if (room && room.code !== code) { room.close(); room = null; }
   if (el) el.querySelector('.rooms-body').innerHTML = `<div class="loading"><i class="spin"></i><span>${esc(t('room.joining'))}</span></div>`;
   try {
@@ -652,6 +662,7 @@ export default {
     el = root;
     el.classList.add('page-rooms');
     render();
+    ensureToken();
   },
   render() {
     // settings changes (recent rooms, connection) re-render the lobby only
