@@ -6,6 +6,7 @@ import timer from './views/timer.js';
 import planner from './views/planner.js';
 import study from './views/study.js';
 import cards from './views/cards.js';
+import rooms from './views/rooms.js';
 import tasks from './views/tasks.js';
 import stats from './views/stats.js';
 import shortcuts from './views/shortcuts.js';
@@ -17,6 +18,7 @@ const VIEWS = [
   ['planner', 'grid', planner],
   ['study', 'book', study],
   ['cards', 'cards', cards],
+  ['rooms', 'users', rooms],
   ['tasks', 'tasks', tasks],
   ['stats', 'chart', stats],
   ['shortcuts', 'keyboard', shortcuts],
@@ -44,7 +46,7 @@ function applyLook(S) {
 }
 
 function buildNav() {
-  nav.innerHTML = VIEWS.map(([id, icon], i) => `<button class="nav-item${id === router.id ? ' on' : ''}" data-go="${id}" title="${esc(`${t(`nav.${id}`)}  (Ctrl+${i + 1})`)}">
+  nav.innerHTML = VIEWS.map(([id, icon], i) => `<button class="nav-item${id === router.id ? ' on' : ''}" data-go="${id}" title="${esc(`${t(`nav.${id}`)}  (Ctrl+${(i + 1) % 10})`)}">
     ${ic(icon)}<span>${esc(t(`nav.${id}`))}</span>${id === 'cards' ? '<em class="nav-badge" data-badge="cards"></em>' : ''}</button>`).join('');
   document.querySelector('.brand').innerHTML = `${ICONS.logo('brand-logo')}${ICONS.wordmark}`;
   sideTimer.innerHTML = `<button class="st-play" data-r="play"></button>
@@ -154,8 +156,8 @@ nav.addEventListener('click', (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && closeTopModal()) { e.preventDefault(); return; }
-  if (e.ctrlKey && !e.altKey && /^[1-9]$/.test(e.key)) {
-    const v = VIEWS[Number(e.key) - 1];
+  if (e.ctrlKey && !e.altKey && /^[0-9]$/.test(e.key)) {
+    const v = VIEWS[(Number(e.key) + 9) % 10];
     if (v) { e.preventDefault(); go(v[0]); }
     return;
   }

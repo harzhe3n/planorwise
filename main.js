@@ -63,6 +63,8 @@ const DEFAULT_SETTINGS = {
   lastTask: '',
   nextSessionName: '',
   trayHintShown: false,
+  // Online rooms (Supabase). The key is the project's public 'anon' key.
+  online: { url: '', key: '', name: '', id: '', color: 0, rooms: [] },
 };
 
 let state = null;
@@ -328,6 +330,15 @@ function sanitizeSettings(s) {
   s.hotkeys = hk;
   s.lastTask = normName(s.lastTask);
   s.nextSessionName = normName(s.nextSessionName);
+  const on = isPlainObject(s.online) ? s.online : { ...d.online };
+  on.url = typeof on.url === 'string' ? on.url.trim().replace(/\/+$/, '').slice(0, 300) : '';
+  on.key = typeof on.key === 'string' ? on.key.trim().slice(0, 2000) : '';
+  on.name = normName(on.name, 30);
+  if (typeof on.id !== 'string' || !on.id) on.id = uid('u');
+  on.color = Math.round(num(on.color, 0, 7, 0));
+  on.rooms = (Array.isArray(on.rooms) ? on.rooms : []).filter((x) => x && typeof x.code === 'string').slice(0, 30)
+    .map((x) => ({ code: x.code.slice(0, 40), name: String(x.name || '').slice(0, 60), at: Number(x.at) || 0 }));
+  s.online = on;
   delete s.widgetTheme;
   return s;
 }

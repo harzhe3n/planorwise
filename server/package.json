@@ -1,0 +1,16 @@
+{
+  "name": "planorwise-rooms",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Room server for Planorwise: shared card maps, notes, plans and chat.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

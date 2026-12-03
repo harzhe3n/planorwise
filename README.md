@@ -28,8 +28,9 @@ To run from source: `npm start` (or double-click `Planorwise.lnk`).
 | **Widget** | A transparent timer that floats on your desktop. Stacked or classic digits, a "Click here" pill for timestamps, ↺15 / ↻15 skip buttons, and 13 themes. Double-click the digits for the compact view; right-click for the menu. |
 | **Timer** | Stopwatch (with a target), countdown, or pomodoro. Skip step, background sounds (noise or rain), eye-rest reminders. Sessions restart after a set number of hours (28 h by default). |
 | **Planner** | A grid of cells for a goal: more cells means more work. Fill cells by hand (right-click marks one as in progress), or let them fill from focus time on a task. Shows the percentage and how much is needed each day before the deadline. |
-| **Study** | Open PDF, Word and PowerPoint files. Highlight in 5 colours, add notes, quote into your notes, make flashcards from highlights, and use slide view. Also has a notebook. Office files are converted with Microsoft Office when it is installed; otherwise you get a simplified view. |
-| **Flashcards** | Decks with spaced repetition: rate each card Again, Hard, Good or Easy (keys 1–4). You can import cards from a list or from Excel. |
+| **Study** | Make a **subject**, upload its lectures (PDF, Word, PowerPoint) and see how much you have finished: a progress ring per subject, and reaching the last page marks a lecture done. Highlight in 5 colours, add notes, make flashcards from highlights, slide view, and a notebook. Office files are converted with Microsoft Office when it is installed; otherwise you get a simplified view. |
+| **Flashcards** | Decks with spaced repetition: rate each card Again, Hard, Good or Easy (keys 1–4). Import from a list or Excel. The **Card map** tab puts cards on a canvas as nodes you can drag, flip and connect with labelled links, then study the whole map. |
+| **Rooms** | Study with friends on your own server: shared card maps (edited live, at the same time), notes, plan grids and chat, plus who is online and what they are focusing on. Join with a code or an invite. See [server/README.md](server/README.md). |
 | **Tasks** | Name your tasks and pick their colours. Each task card shows today, this week, all time, and the last 14 days. |
 | **Statistics** | Day, week, month or year, with "better or slower" compared with the period before. Charts by task, by hour of the day, and a 6-month heatmap. Every day, week and month can be given its own name. CSV export. |
 | **Shortcuts** | Global hotkeys you can change, quick-launch buttons for sites, apps, files and folders (they can open automatically when a session starts), and the keys used inside the app. |
@@ -48,3 +49,9 @@ The download page is in [`docs/`](docs/) and is served by GitHub Pages
 buttons point at the files of the latest GitHub release, so attach
 `Planorwise-Setup-<version>.exe` and `Planorwise-<version>-portable.exe` to
 each new release.
+
+## Room server
+
+The online Rooms need the small server in [`server/`](server/). Run it on your
+own machine or VPS (`npm install`, then `node server.js`); the full guide,
+including HTTPS and keeping it running, is in [server/README.md](server/README.md).

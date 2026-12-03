@@ -23,7 +23,7 @@ export function noteEditor(host, key, opts = {}) {
     if (!loaded) return;
     dirty = false;
     const html = body.innerHTML.trim() === '<br>' ? '' : body.innerHTML;
-    await api.saveNote(key, html);
+    if (opts.save) await opts.save(html); else await api.saveNote(key, html);
     status.textContent = t('note.saved');
     status.classList.add('show');
     setTimeout(() => status.classList.remove('show'), 1200);
@@ -31,7 +31,7 @@ export function noteEditor(host, key, opts = {}) {
   };
   const save = debounce(doSave, 700);
 
-  api.getNote(key).then((html) => {
+  (opts.load ? Promise.resolve(opts.load()) : api.getNote(key)).then((html) => {
     body.innerHTML = html || '';
     loaded = true;
     if (opts.onLoad) opts.onLoad(body);
@@ -98,5 +98,11 @@ export function noteEditor(host, key, opts = {}) {
       save();
     },
     flush() { if (dirty) save.flush(); },
+    // Show content that changed somewhere else (a friend in a room), unless you are typing.
+    setHtml(html) {
+      if (dirty || document.activeElement === body || body.innerHTML === (html || '')) return false;
+      body.innerHTML = html || '';
+      return true;
+    },
   };
 }

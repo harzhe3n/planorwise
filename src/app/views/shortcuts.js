@@ -76,7 +76,7 @@ function render() {
     <section class="card">
       <div class="card-head"><h2>${ic('info')}${esc(t('keys.inApp'))}</h2></div>
       <div class="key-ref">${[
-        ['Ctrl+1 … 9', 'keys.r.nav'], ['Space', 'keys.r.space'], ['Esc', 'keys.r.esc'],
+        ['Ctrl+1 … 0', 'keys.r.nav'], ['Space', 'keys.r.space'], ['Esc', 'keys.r.esc'],
         ['Ctrl+Wheel', 'keys.r.zoom'], ['H', 'keys.r.hl'], ['← →', 'keys.r.slides'],
         ['1 2 3 4', 'keys.r.grade'], ['Ctrl+S', 'keys.r.save'], ['Ctrl+Enter', 'keys.r.addCard'],
       ].map(([k, d]) => `<div class="kr"><span>${keycaps(k)}</span><span class="muted">${esc(t(d))}</span></div>`).join('')}</div>
