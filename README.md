@@ -3,7 +3,7 @@
 Plan, focus and study. A floating timer widget plus a full app with a planner,
 a document reader, flashcards and statistics. English and Kurdish (Sorani).
 
-**Website:** https://harzhe3n.github.io/planorwise/ ·
+**Website:** https://planorwise.vercel.app ·
 **Download:** [latest release](https://github.com/harzhe3n/planorwise/releases/latest)
 
 ## Install (or share with friends)
@@ -44,8 +44,8 @@ starts.
 
 ## Website
 
-The download page is in [`docs/`](docs/) and is served by GitHub Pages
-(Settings → Pages → Deploy from branch `main`, folder `/docs`). Its download
+The download page is in [`docs/`](docs/) and is hosted on Vercel at
+https://planorwise.vercel.app ([`vercel.json`](vercel.json) serves `docs/` as a static site). Its download
 buttons point at the files of the latest GitHub release, so attach
 `Planorwise-Setup-<version>.exe` and `Planorwise-<version>-portable.exe` to
 each new release.
