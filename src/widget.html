@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <title>Planorwise</title>
+  <link rel="stylesheet" href="shared/themes.css">
+  <link rel="stylesheet" href="widget.css">
+</head>
+<body data-theme="glass">
+  <div id="stage" class="stage">
+    <div id="card" class="card" data-status="idle">
+      <div class="left">
+        <div class="top">
+          <span class="status" id="status"><i class="dot"></i><span id="statusText"></span><span id="lock" class="lock" hidden></span></span>
+          <div class="tools" id="tools">
+            <button class="tb" id="tEnd" data-i="stop"></button>
+            <button class="tb" id="tApp" data-i="window"></button>
+            <button class="tb" id="tMenu" data-i="more"></button>
+            <button class="tb" id="tHide" data-i="hide"></button>
+          </div>
+        </div>
+        <div class="digits" id="digits"></div>
+        <button class="task-chip" id="taskChip"><i class="dot" id="taskDot"></i><span id="taskName"></span><span class="chev" data-i="chevD"></span></button>
+      </div>
+
+      <div class="right">
+        <div class="panel info">
+          <div class="hdr" id="hdr"></div>
+          <button class="pill" id="pill"><span class="pill-ic" id="pillIc"></span><span id="pillText"></span></button>
+        </div>
+        <div class="panel ctrls">
+          <button class="cb" id="back"></button>
+          <button class="cb play" id="play"></button>
+          <button class="cb" id="fwd"></button>
+        </div>
+      </div>
+
+      <button class="mini-play" id="miniPlay"></button>
+      <div class="goal" id="goal"><i id="goalFill"></i></div>
+
+      <div class="sheet" id="sheet" hidden>
+        <div class="sheet-head"><span id="sheetTitle"></span><button class="tb" id="sheetClose" data-i="close"></button></div>
+        <div class="task-list" id="taskList"></div>
+        <form class="new-task" id="newTask"><input id="newTaskInput" maxlength="60" spellcheck="false" autocomplete="off"><button class="tb" data-i="plus"></button></form>
+      </div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+  <script src="shared/i18n.js"></script>
+  <script src="shared/icons.js"></script>
+  <script src="shared/common.js"></script>
+  <script src="widget.js"></script>
+</body>
+</html>

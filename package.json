@@ -1,0 +1,79 @@
+{
+  "name": "planorwise",
+  "productName": "Planorwise",
+  "version": "2.0.0",
+  "description": "Planorwise: plan, focus and study. A floating timer widget, planner grids, a PDF/Word/PowerPoint reader with highlights and notes, flashcards and statistics.",
+  "author": "Planorwise",
+  "main": "main.js",
+  "scripts": {
+    "start": "node scripts/start.js",
+    "postinstall": "node node_modules/electron/install.js",
+    "icons": "node scripts/make-icons.js",
+    "shortcut": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-shortcut.ps1",
+    "dist": "electron-builder --win --x64",
+    "dist:setup": "electron-builder --win nsis --x64",
+    "dist:portable": "electron-builder --win portable --x64"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "jszip": "^3.10.2",
+    "mammoth": "^1.13.0",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "build": {
+    "appId": "com.planorwise.app",
+    "productName": "Planorwise",
+    "copyright": "Planorwise",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build-res"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "src/**/*",
+      "assets/**/*",
+      "!assets/icon-512.png",
+      "!**/*.map",
+      "!node_modules/pdfjs-dist/{legacy,types,web,image_decoders}/**",
+      "!node_modules/pdfjs-dist/build/{pdf.mjs,pdf.worker.mjs,pdf.renderer.mjs,pdf.renderer.min.mjs,pdf.sandbox.mjs,pdf.sandbox.min.mjs}",
+      "!node_modules/**/{README,readme,CHANGELOG,changelog,HISTORY}*",
+      "!node_modules/**/{test,tests,__tests__,docs,example,examples}/**"
+    ],
+    "asar": true,
+    "compression": "maximum",
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Planorwise",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
+      "installerSidebar": "build-res/installerSidebar.bmp",
+      "uninstallerSidebar": "build-res/uninstallerSidebar.bmp",
+      "installerHeader": "build-res/installerHeader.bmp",
+      "artifactName": "Planorwise-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Planorwise-${version}-portable.${ext}"
+    }
+  }
+}

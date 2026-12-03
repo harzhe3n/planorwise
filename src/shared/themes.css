@@ -1,0 +1,224 @@
+/* Themes shared by the widget and the app.
+   --w-*   : widget card colours (the background uses --alpha = opacity setting)
+   --accent: highlight colour used across the app
+   --orb-* : soft background glows in the app */
+
+:root {
+  --alpha: .8;
+  --w-bg: rgba(28, 28, 30, var(--alpha));
+  --w-text: #fff;
+  --w-muted: rgba(235, 235, 245, .55);
+  --w-panel: rgba(255, 255, 255, .075);
+  --w-pill: rgba(255, 255, 255, .12);
+  --w-border: rgba(255, 255, 255, .09);
+  --w-accent: #0a84ff;
+  --w-break: #ff9f0a;
+  --w-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  --w-glow: none;
+  --accent: #0a84ff;
+  --accent-2: #5e5ce6;
+  --orb-1: #0a84ff;
+  --orb-2: #5e5ce6;
+  --orb-3: #30d158;
+}
+
+/* Planorwise brand: lavender and violet on near-black, magenta glow */
+[data-theme="violet"] {
+  --w-bg: linear-gradient(140deg, rgba(30, 20, 58, var(--alpha)), rgba(10, 8, 22, var(--alpha)) 62%, rgba(40, 12, 52, var(--alpha)));
+  --w-text: #f6f3ff;
+  --w-muted: rgba(214, 204, 255, .62);
+  --w-panel: rgba(167, 139, 250, .1);
+  --w-pill: rgba(167, 139, 250, .2);
+  --w-border: rgba(167, 139, 250, .24);
+  --w-accent: #a78bfa;
+  --w-break: #f472d0;
+  --w-shadow: 0 10px 30px rgba(40, 10, 90, .5), 0 0 26px rgba(217, 70, 239, .14);
+  --accent: #8b5cf6;
+  --accent-2: #d946ef;
+  --orb-1: #7c3aed;
+  --orb-2: #d946ef;
+  --orb-3: #4f46e5;
+}
+
+[data-theme="glass"] {
+  --w-bg: rgba(28, 28, 30, var(--alpha));
+}
+
+[data-theme="ocean"] {
+  --w-bg: linear-gradient(140deg, rgba(14, 58, 112, var(--alpha)), rgba(6, 24, 54, var(--alpha)));
+  --w-text: #eef6ff;
+  --w-muted: rgba(190, 220, 255, .62);
+  --w-panel: rgba(130, 190, 255, .11);
+  --w-pill: rgba(130, 190, 255, .16);
+  --w-border: rgba(130, 190, 255, .16);
+  --w-accent: #4cc2ff;
+  --accent: #2f8fff;
+  --accent-2: #18c1d6;
+  --orb-1: #1f6fd8;
+  --orb-2: #18c1d6;
+  --orb-3: #3a4fd8;
+}
+
+[data-theme="aurora"] {
+  --w-bg: linear-gradient(135deg, rgba(14, 44, 52, var(--alpha)), rgba(44, 22, 70, var(--alpha)));
+  --w-text: #f1fffb;
+  --w-muted: rgba(200, 255, 236, .58);
+  --w-panel: rgba(120, 255, 210, .09);
+  --w-pill: rgba(120, 255, 210, .14);
+  --w-border: rgba(150, 255, 220, .14);
+  --w-accent: #5ef2c4;
+  --accent: #19c39c;
+  --accent-2: #9b6bff;
+  --orb-1: #19c39c;
+  --orb-2: #9b6bff;
+  --orb-3: #2a9df4;
+}
+
+[data-theme="midnight"] {
+  --w-bg: rgba(0, 0, 0, var(--alpha));
+  --w-panel: rgba(255, 255, 255, .06);
+  --w-pill: rgba(255, 255, 255, .1);
+  --w-border: rgba(255, 255, 255, .07);
+  --w-accent: #bf5af2;
+  --accent: #a259ff;
+  --accent-2: #5e5ce6;
+  --orb-1: #a259ff;
+  --orb-2: #3a2a8f;
+  --orb-3: #ff375f;
+}
+
+[data-theme="sunset"] {
+  --w-bg: linear-gradient(135deg, rgba(255, 128, 72, var(--alpha)), rgba(204, 56, 120, var(--alpha)));
+  --w-text: #fff;
+  --w-muted: rgba(255, 240, 230, .78);
+  --w-panel: rgba(255, 255, 255, .16);
+  --w-pill: rgba(255, 255, 255, .24);
+  --w-border: rgba(255, 255, 255, .22);
+  --w-accent: #ffe14d;
+  --w-break: #fff;
+  --accent: #ff7a45;
+  --accent-2: #e8457c;
+  --orb-1: #ff7a45;
+  --orb-2: #e8457c;
+  --orb-3: #ffb340;
+}
+
+[data-theme="forest"] {
+  --w-bg: linear-gradient(150deg, rgba(24, 62, 42, var(--alpha)), rgba(10, 30, 22, var(--alpha)));
+  --w-text: #f0fff3;
+  --w-muted: rgba(200, 240, 210, .6);
+  --w-panel: rgba(160, 255, 180, .08);
+  --w-pill: rgba(160, 255, 180, .13);
+  --w-border: rgba(160, 255, 180, .13);
+  --w-accent: #7ee081;
+  --accent: #2fa35a;
+  --accent-2: #8bc34a;
+  --orb-1: #2fa35a;
+  --orb-2: #0f7a6a;
+  --orb-3: #a4c639;
+}
+
+[data-theme="rose"] {
+  --w-bg: linear-gradient(135deg, rgba(255, 98, 146, var(--alpha)), rgba(176, 52, 128, var(--alpha)));
+  --w-text: #fff;
+  --w-muted: rgba(255, 232, 242, .8);
+  --w-panel: rgba(255, 255, 255, .16);
+  --w-pill: rgba(255, 255, 255, .24);
+  --w-border: rgba(255, 255, 255, .24);
+  --w-accent: #fff0a8;
+  --w-break: #fff;
+  --accent: #ff4f8b;
+  --accent-2: #b145e9;
+  --orb-1: #ff4f8b;
+  --orb-2: #b145e9;
+  --orb-3: #ff8a65;
+}
+
+[data-theme="neon"] {
+  --w-bg: rgba(6, 8, 18, var(--alpha));
+  --w-text: #e9fdff;
+  --w-muted: rgba(120, 240, 255, .62);
+  --w-panel: rgba(0, 229, 255, .07);
+  --w-pill: rgba(0, 229, 255, .13);
+  --w-border: rgba(0, 229, 255, .38);
+  --w-accent: #00e5ff;
+  --w-break: #ff4fd8;
+  --w-glow: 0 0 14px rgba(0, 229, 255, .65);
+  --w-shadow: 0 0 22px rgba(0, 229, 255, .22), 0 10px 30px rgba(0, 0, 0, .4);
+  --accent: #00c2e0;
+  --accent-2: #ff4fd8;
+  --orb-1: #00c2e0;
+  --orb-2: #ff4fd8;
+  --orb-3: #6a5cff;
+}
+
+[data-theme="paper"] {
+  --w-bg: rgba(255, 255, 255, var(--alpha));
+  --w-text: #1c1c1e;
+  --w-muted: rgba(60, 60, 67, .58);
+  --w-panel: rgba(0, 0, 0, .045);
+  --w-pill: rgba(0, 0, 0, .07);
+  --w-border: rgba(0, 0, 0, .08);
+  --w-accent: #007aff;
+  --w-break: #e67700;
+  --w-shadow: 0 10px 30px rgba(0, 0, 0, .16);
+  --accent: #007aff;
+  --accent-2: #5856d6;
+  --orb-1: #7ab8ff;
+  --orb-2: #b6b4ff;
+  --orb-3: #8fe3b0;
+}
+
+[data-theme="sand"] {
+  --w-bg: linear-gradient(135deg, rgba(247, 238, 222, var(--alpha)), rgba(236, 218, 190, var(--alpha)));
+  --w-text: #3b2f22;
+  --w-muted: rgba(59, 47, 34, .56);
+  --w-panel: rgba(120, 88, 48, .08);
+  --w-pill: rgba(120, 88, 48, .12);
+  --w-border: rgba(120, 88, 48, .14);
+  --w-accent: #c8771e;
+  --w-break: #b5482a;
+  --w-shadow: 0 10px 30px rgba(80, 50, 10, .18);
+  --accent: #c8771e;
+  --accent-2: #b5482a;
+  --orb-1: #e8b06a;
+  --orb-2: #d98a6b;
+  --orb-3: #c9c07a;
+}
+
+[data-theme="mono"] {
+  --w-bg: rgba(242, 242, 242, var(--alpha));
+  --w-text: #000;
+  --w-muted: rgba(0, 0, 0, .5);
+  --w-panel: rgba(0, 0, 0, .06);
+  --w-pill: #000;
+  --w-border: rgba(0, 0, 0, .14);
+  --w-accent: #000;
+  --w-break: #555;
+  --w-shadow: 0 10px 30px rgba(0, 0, 0, .18);
+  --accent: #3a3a3c;
+  --accent-2: #8e8e93;
+  --orb-1: #8e8e93;
+  --orb-2: #c7c7cc;
+  --orb-3: #636366;
+}
+
+[data-theme="clear"] {
+  --w-bg: transparent;
+  --w-text: #fff;
+  --w-muted: rgba(255, 255, 255, .82);
+  --w-panel: rgba(0, 0, 0, calc(var(--alpha) * .3));
+  --w-pill: rgba(0, 0, 0, calc(var(--alpha) * .3 + .1));
+  --w-border: transparent;
+  --w-shadow: none;
+  --w-glow: 0 1px 3px rgba(0, 0, 0, .75), 0 0 12px rgba(0, 0, 0, .35);
+  --accent: #0a84ff;
+}
+
+/* "mono" pill is solid black, so its text must be white */
+[data-theme="mono"] .pill { color: #fff; }
+
+html.dark [data-theme="mono"], html.dark[data-theme="mono"] {
+  --accent: #d1d1d6;
+  --accent-2: #8e8e93;
+}

@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planorwise · Plan, focus and study</title>
+<meta name="description" content="Planorwise is a free Windows app for students: a floating focus timer, planner grids, subjects and lectures, highlights and notes, flashcards with a card map, and statistics. English and Kurdish.">
+<meta property="og:title" content="Planorwise · Plan, focus and study">
+<meta property="og:description" content="A floating focus timer, planner, lecture reader, flashcards and stats in one app. Free for Windows.">
+<meta property="og:image" content="assets/home.jpg">
+<meta name="theme-color" content="#07060e">
+<link rel="icon" href="assets/icon-64.png">
+<style>
+:root {
+  --bg: #07060e; --bg2: #0e0b1c; --surface: rgba(255, 255, 255, .045); --surface2: rgba(255, 255, 255, .08); --border: rgba(255, 255, 255, .09);
+  --text: #f4f2fb; --muted: #a8a3c0; --faint: #6f6a88; --accent: #8b5cf6; --accent2: #d946ef; --lav: #e4dcff; --green: #2fd16a;
+  --radius: 22px; --max: 1180px;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--font); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+html[dir="rtl"] body { font-family: "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif; }
+a { color: inherit; text-decoration: none; }
+img { display: block; max-width: 100%; height: auto; }
+.wrap { width: min(var(--max), 100% - 32px); margin-inline: auto; }
+
+/* background glow */
+.bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.bg i { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .55; animation: float 18s ease-in-out infinite alternate; }
+.bg .o1 { width: 620px; height: 620px; background: #7c3aed; top: -220px; left: -160px; }
+.bg .o2 { width: 520px; height: 520px; background: #d946ef; top: 30%; right: -220px; opacity: .35; animation-delay: -6s; }
+.bg .o3 { width: 560px; height: 560px; background: #4f46e5; bottom: -260px; left: 25%; opacity: .35; animation-delay: -12s; }
+.bg::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(167, 139, 250, .16) 1px, transparent 1.5px); background-size: 28px 28px; mask-image: linear-gradient(to bottom, #000, transparent 70%); }
+@keyframes float { to { transform: translate(60px, 40px) scale(1.08); } }
+
+/* nav */
+nav { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(18px); background: rgba(7, 6, 14, .6); border-bottom: 1px solid var(--border); }
+nav .wrap { display: flex; align-items: center; gap: 24px; height: 68px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 21px var(--display); letter-spacing: -.01em; direction: ltr; }
+.brand img { width: 34px; height: 34px; }
+.wm-b { color: #a78bfa; }
+.links { display: flex; gap: 22px; margin-inline-start: auto; color: var(--muted); font-size: 15px; }
+.links a:hover { color: var(--text); }
+.lang { display: flex; padding: 3px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--border); }
+.lang button { border: 0; background: none; color: var(--muted); font: 600 13px var(--font); padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+.lang button.on { background: var(--accent); color: #fff; }
+.nav-dl { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 6px 24px rgba(139, 92, 246, .45); }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; gap: 12px; padding: 14px 24px; border-radius: 16px; font-weight: 700; font-size: 17px; transition: transform .2s, box-shadow .2s; }
+.btn svg { width: 22px; height: 22px; flex: none; }
+.btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; box-shadow: 0 10px 40px rgba(139, 92, 246, .5), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.btn.primary:hover { transform: translateY(-2px); box-shadow: 0 16px 50px rgba(217, 70, 239, .55), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.btn.ghost { background: var(--surface2); border: 1px solid var(--border); }
+.btn.ghost:hover { background: rgba(255, 255, 255, .12); }
+.btn small { display: block; font-weight: 500; font-size: 12.5px; opacity: .8; }
+.btn span { display: flex; flex-direction: column; line-height: 1.25; text-align: start; }
+
+/* hero */
+.hero { padding: 80px 0 40px; text-align: center; }
+.pill-tag { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--border); color: var(--lav); font-size: 13.5px; font-weight: 600; }
+.pill-tag i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+.hero-logo { width: 104px; height: 104px; margin: 26px auto 10px; filter: drop-shadow(0 12px 40px rgba(139, 92, 246, .6)); animation: bob 5s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-8px); } }
+h1 { font: 800 clamp(40px, 6.4vw, 76px)/1.04 var(--display); letter-spacing: -.035em; margin: 10px 0 18px; }
+h1 .grad { background: linear-gradient(120deg, #fff 10%, var(--lav) 40%, #a78bfa 65%, var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { max-width: 660px; margin: 0 auto 34px; color: var(--muted); font-size: clamp(17px, 2vw, 20px); }
+.cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.meta { margin-top: 16px; color: var(--faint); font-size: 13.5px; }
+.shot-hero { position: relative; margin: 64px auto 0; max-width: 1060px; }
+.frame { border-radius: 20px; padding: 10px; background: linear-gradient(160deg, rgba(167, 139, 250, .35), rgba(255, 255, 255, .04) 40%, rgba(217, 70, 239, .25)); box-shadow: 0 40px 120px rgba(76, 29, 149, .55); }
+.frame img { border-radius: 12px; }
+.float-widget { position: absolute; width: 38%; max-width: 400px; inset-inline-end: -4%; bottom: -10%; filter: drop-shadow(0 26px 50px rgba(0, 0, 0, .6)); animation: bob 6s ease-in-out infinite; }
+.float-compact { position: absolute; width: 24%; max-width: 250px; inset-inline-start: -3%; top: 14%; filter: drop-shadow(0 20px 40px rgba(0, 0, 0, .6)); animation: bob 7s ease-in-out -2s infinite; }
+
+/* sections */
+section { padding: 110px 0 0; }
+.eyebrow { color: #a78bfa; font-weight: 700; font-size: 13.5px; letter-spacing: .12em; text-transform: uppercase; }
+html[dir="rtl"] .eyebrow { letter-spacing: 0; }
+h2 { font: 800 clamp(30px, 4vw, 46px)/1.1 var(--display); letter-spacing: -.025em; margin: 10px 0 14px; }
+.sec-head { text-align: center; max-width: 700px; margin: 0 auto 52px; }
+.sec-head p { color: var(--muted); font-size: 18px; margin: 0; }
+
+.features { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.feat { padding: 24px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); transition: transform .25s, border-color .25s, background .25s; }
+.feat:hover { transform: translateY(-4px); border-color: rgba(167, 139, 250, .45); background: rgba(139, 92, 246, .08); }
+.feat .ic { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; margin-bottom: 14px; color: #fff; background: linear-gradient(135deg, var(--c1, var(--accent)), var(--c2, var(--accent2))); box-shadow: 0 8px 24px color-mix(in srgb, var(--c1, var(--accent)) 45%, transparent); }
+.feat .ic svg { width: 23px; height: 23px; }
+.feat h3 { margin: 0 0 6px; font: 700 18px var(--display); }
+.feat p { margin: 0; color: var(--muted); font-size: 15px; }
+
+.show { display: grid; grid-template-columns: 1fr 1.35fr; gap: 56px; align-items: center; margin-bottom: 90px; }
+.show.rev { grid-template-columns: 1.35fr 1fr; }
+.show.rev .show-text { order: 2; }
+.show-text h3 { font: 800 clamp(26px, 3vw, 34px)/1.15 var(--display); letter-spacing: -.02em; margin: 8px 0 12px; }
+.show-text p { color: var(--muted); font-size: 17px; margin: 0 0 16px; }
+.show-text ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.show-text li { display: flex; gap: 10px; align-items: flex-start; }
+.show-text li::before { content: ''; flex: none; width: 20px; height: 20px; margin-top: 3px; border-radius: 50%; background: rgba(47, 209, 106, .15) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232fd16a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center / 12px no-repeat; }
+.show .frame { transform: perspective(1400px) rotateY(-4deg); transition: transform .5s; }
+.show.rev .frame { transform: perspective(1400px) rotateY(4deg); }
+.show .frame:hover { transform: none; }
+
+.themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: center; }
+.themes img { width: 100%; filter: drop-shadow(0 16px 30px rgba(0, 0, 0, .5)); transition: transform .3s; }
+.themes img:hover { transform: translateY(-6px) scale(1.02); }
+
+.dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; max-width: 920px; margin: 0 auto; }
+.dl-card { padding: 30px; border-radius: 26px; background: var(--surface); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 14px; }
+.dl-card.main { background: linear-gradient(160deg, rgba(139, 92, 246, .22), rgba(217, 70, 239, .08) 60%, var(--surface)); border-color: rgba(167, 139, 250, .45); box-shadow: 0 24px 70px rgba(76, 29, 149, .45); }
+.dl-card h3 { margin: 0; font: 800 24px var(--display); }
+.dl-card p { margin: 0; color: var(--muted); }
+.dl-card .btn { justify-content: center; margin-top: auto; }
+.badge { align-self: flex-start; padding: 3px 10px; border-radius: 999px; background: rgba(47, 209, 106, .15); color: var(--green); font-size: 12.5px; font-weight: 700; }
+.steps { max-width: 920px; margin: 26px auto 0; padding: 22px 26px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 15px; }
+.steps b { color: var(--text); }
+.steps ol { margin: 8px 0 0; padding-inline-start: 22px; }
+.req { display: flex; flex-wrap: wrap; gap: 10px 26px; justify-content: center; margin-top: 22px; color: var(--faint); font-size: 14px; }
+
+footer { margin-top: 120px; border-top: 1px solid var(--border); background: rgba(7, 6, 14, .7); }
+footer .wrap { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 28px 0; color: var(--faint); font-size: 14px; }
+footer .brand { font-size: 17px; color: var(--text); }
+footer .brand img { width: 26px; height: 26px; }
+.powered { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); transition: border-color .2s, color .2s; }
+.powered b { color: var(--text); background: linear-gradient(120deg, var(--lav), #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.powered:hover { border-color: rgba(167, 139, 250, .6); color: var(--text); }
+
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity .8s cubic-bezier(.2, .8, .2, 1), transform .8s cubic-bezier(.2, .8, .2, 1); }
+.reveal.in { opacity: 1; transform: none; }
+
+@media (max-width: 860px) {
+  .links { display: none; }
+  .show, .show.rev { grid-template-columns: 1fr; gap: 26px; }
+  .show.rev .show-text { order: 0; }
+  .show .frame, .show.rev .frame { transform: none; }
+  .float-compact { display: none; }
+  .float-widget { width: 52%; inset-inline-end: -2%; bottom: -14%; }
+  .powered { margin-inline-start: 0; }
+}
+@media (max-width: 520px) { .nav-dl span { display: none; } .hero { padding-top: 48px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/logo-mark.svg" alt=""><span>Planor<span class="wm-b">wise</span></span></a>
+    <div class="links">
+      <a href="#features" data-i="nav.features">Features</a>
+      <a href="#tour" data-i="nav.tour">Tour</a>
+      <a href="#themes" data-i="nav.themes">Themes</a>
+      <a href="#download" data-i="nav.download">Download</a>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button data-lang="en" class="on">EN</button><button data-lang="ckb">کوردی</button>
+    </div>
+    <a class="nav-dl" href="#download"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg><span data-i="nav.get">Get it free</span></a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <span class="pill-tag"><i></i><span data-i="hero.tag">Free for Windows · version 2.0</span></span>
+    <img class="hero-logo" src="assets/logo-mark.svg" alt="Planorwise logo">
+    <h1><span data-i="hero.t1">Plan. Focus. Study.</span><br><span class="grad" data-i="hero.t2">Be wise with your time.</span></h1>
+    <p class="lead" data-i="hero.lead">Planorwise puts a beautiful focus timer on your desktop and gives you everything you need to study: subjects and lectures, highlights and notes, flashcards you can map, plans you can fill, and stats that show how you improve.</p>
+    <div class="cta">
+      <a class="btn primary dl-setup" href="#" download>
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5l7.5-1v7H3zM11.5 4.4L21 3v8.5h-9.5zM3 12.5h7.5v7l-7.5-1zM11.5 12.5H21V21l-9.5-1.4z"/></svg>
+        <span><span data-i="dl.windows">Download for Windows</span><small data-i="dl.setupSmall">Installer · 128 MB</small></span></a>
+      <a class="btn ghost" href="#tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor"/></svg><span data-i="hero.tour">Take the tour</span></a>
+    </div>
+    <p class="meta" data-i="hero.meta">Windows 10 & 11 (64-bit) · English & Kurdish · Your data stays on your PC</p>
+    <div class="shot-hero reveal">
+      <div class="frame"><img src="assets/home.jpg" alt="Planorwise home screen" width="1264" height="821"></div>
+      <img class="float-widget" src="assets/widget-violet.png" alt="Floating timer widget" width="460" height="218">
+      <img class="float-compact" src="assets/widget-compact.png" alt="Compact widget" width="287" height="90">
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow" data-i="feat.eyebrow">Everything in one place</div>
+      <h2 data-i="feat.title">Built for students who want to get things done</h2>
+      <p data-i="feat.sub">No accounts, no ads, no internet needed. Just open it and start.</p></div>
+    <div class="features">
+      <div class="feat reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></div>
+        <h3 data-i="f1.t">Floating focus timer</h3><p data-i="f1.d">A see-through widget on your desktop: stopwatch with a target, countdown or pomodoro, with skip buttons and timestamps.</p></div>
+      <div class="feat reveal" style="--c1:#2a78d6;--c2:#6250d6"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></div>
+        <h3 data-i="f2.t">Subjects & lectures</h3><p data-i="f2.d">Make a subject, upload its lectures (PDF, Word, PowerPoint) and see exactly how much you have finished.</p></div>
+      <div class="feat reveal" style="--c1:#eda100;--c2:#eb6834"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l4 4L8 20H4v-4z"/><path d="M13 7l4 4"/></svg></div>
+        <h3 data-i="f3.t">Highlights & notes</h3><p data-i="f3.d">Read your slides, highlight in five colours, write notes next to the page and quote straight into them.</p></div>
+      <div class="feat reveal" style="--c1:#1baf7a;--c2:#2a78d6"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><path d="M10 6.5h4a3 3 0 0 1 3 3V14"/></svg></div>
+        <h3 data-i="f4.t">Flashcards & card map</h3><p data-i="f4.d">Spaced-repetition flashcards, plus a map where you connect cards to see how ideas fit together.</p></div>
+      <div class="feat reveal" style="--c1:#d55181;--c2:#d946ef"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></div>
+        <h3 data-i="f5.t">Planner grids</h3><p data-i="f5.d">Turn a goal into cells and fill them as you go. More cells, more work, and a percentage that shows where you are.</p></div>
+      <div class="feat reveal" style="--c1:#3987e5;--c2:#9085e9"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
+        <h3 data-i="f6.t">Stats that motivate</h3><p data-i="f6.d">Daily, weekly and monthly totals by task, a streak, a heatmap, and whether you are getting better or slower.</p></div>
+      <div class="feat reveal" style="--c1:#9085e9;--c2:#d946ef"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 1 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A5.6 5.6 0 0 0 22 9.8C22 5.5 17.5 2 12 2z"/></svg></div>
+        <h3 data-i="f7.t">13 themes</h3><p data-i="f7.d">Violet, glass, ocean, sunset, neon, paper and more, in dark or light mode. Make the widget match your desktop.</p></div>
+      <div class="feat reveal" style="--c1:#0ca30c;--c2:#1baf7a"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
+        <h3 data-i="f8.t">English & کوردی</h3><p data-i="f8.d">The whole app speaks English and Kurdish (Sorani), with a proper right-to-left layout.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="tour">
+  <div class="wrap">
+    <div class="show reveal">
+      <div class="show-text"><div class="eyebrow" data-i="t1.e">Study</div><h3 data-i="t1.t">Every subject, every lecture, at a glance</h3>
+        <p data-i="t1.d">Make a subject, drop its lectures in, and Planorwise tracks your progress. Reaching the last page marks a lecture as finished.</p>
+        <ul><li data-i="t1.l1">A progress ring for each subject</li><li data-i="t1.l2">“Continue” opens the next lecture</li><li data-i="t1.l3">Time studied for each lecture</li></ul></div>
+      <div class="frame"><img src="assets/subject.jpg" alt="Subject page with lectures" loading="lazy" width="1264" height="821"></div>
+    </div>
+    <div class="show rev reveal">
+      <div class="show-text"><div class="eyebrow" data-i="t2.e">Flashcards</div><h3 data-i="t2.t">Connect your cards into a map of ideas</h3>
+        <p data-i="t2.d">Place flashcards on a canvas, flip them, and draw labelled links between related ideas. Then study the whole map in one go.</p>
+        <ul><li data-i="t2.l1">Drag, connect and label links</li><li data-i="t2.l2">Spaced repetition with 4 ratings</li><li data-i="t2.l3">Make cards from your highlights</li></ul></div>
+      <div class="frame"><img src="assets/cardmap.jpg" alt="Card map with connected flashcards" loading="lazy" width="1264" height="821"></div>
+    </div>
+    <div class="show reveal">
+      <div class="show-text"><div class="eyebrow" data-i="t3.e">Planner</div><h3 data-i="t3.t">See how far you are, cell by cell</h3>
+        <p data-i="t3.d">A plan is a grid: chapters by steps, weeks by days, or hours of focus. Fill it by hand or let your timer fill it for you.</p>
+        <ul><li data-i="t3.l1">Templates for courses, habits and exams</li><li data-i="t3.l2">Deadlines with cells-per-day</li><li data-i="t3.l3">Fills itself from focus time</li></ul></div>
+      <div class="frame"><img src="assets/planner.jpg" alt="Planner grid" loading="lazy" width="1264" height="821"></div>
+    </div>
+    <div class="show rev reveal">
+      <div class="show-text"><div class="eyebrow" data-i="t4.e">Statistics</div><h3 data-i="t4.t">Know if you are getting better</h3>
+        <p data-i="t4.d">Every day, week and month compared with the one before, split by task, with your best hours and a six-month heatmap.</p>
+        <ul><li data-i="t4.l1">Name any day, week or month</li><li data-i="t4.l2">Export to Excel</li><li data-i="t4.l3">Daily goal and streaks</li></ul></div>
+      <div class="frame"><img src="assets/stats.jpg" alt="Statistics" loading="lazy" width="1264" height="821"></div>
+    </div>
+  </div>
+</section>
+
+<section id="themes" style="padding-top:20px">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow" data-i="th.e">Make it yours</div><h2 data-i="th.t">A widget for every desktop</h2>
+      <p data-i="th.d">Pick a theme, change the size and transparency, or shrink it to a tiny compact timer.</p></div>
+    <div class="themes reveal">
+      <img src="assets/widget-violet.png" alt="Violet theme" loading="lazy"><img src="assets/widget-sunset.png" alt="Sunset theme" loading="lazy">
+      <img src="assets/widget-ocean.png" alt="Ocean theme" loading="lazy"><img src="assets/widget-neon.png" alt="Neon theme" loading="lazy">
+      <img src="assets/widget-paper.png" alt="Paper theme" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow" data-i="d.e">Download</div><h2 data-i="d.t">Get Planorwise for free</h2>
+      <p data-i="d.d">Choose the installer, or the portable version that runs without installing.</p></div>
+    <div class="dl-grid">
+      <div class="dl-card main reveal"><span class="badge" data-i="d.rec">Recommended</span><h3 data-i="d.setup">Installer</h3>
+        <p data-i="d.setupD">Installs Planorwise with Desktop and Start menu shortcuts. You can choose the folder.</p>
+        <a class="btn primary dl-setup" href="#" download><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5l7.5-1v7H3zM11.5 4.4L21 3v8.5h-9.5zM3 12.5h7.5v7l-7.5-1zM11.5 12.5H21V21l-9.5-1.4z"/></svg>
+          <span><span data-i="d.setupBtn">Download installer</span><small>Planorwise-Setup-2.0.0.exe · 128 MB</small></span></a></div>
+      <div class="dl-card reveal"><h3 data-i="d.port">Portable</h3>
+        <p data-i="d.portD">One file that runs straight away. Good for USB sticks or computers where you can't install.</p>
+        <a class="btn ghost dl-portable" href="#" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+          <span><span data-i="d.portBtn">Download portable</span><small>Planorwise-2.0.0-portable.exe · 116 MB</small></span></a></div>
+    </div>
+    <div class="steps reveal"><b data-i="d.warnT">Windows says “Windows protected your PC”?</b>
+      <ol><li data-i="d.s1">That is normal for new apps that are not code-signed yet.</li><li data-i="d.s2">Click “More info”, then “Run anyway”.</li><li data-i="d.s3">Follow the setup. Planorwise opens when it is done.</li></ol></div>
+    <div class="req"><span data-i="d.r1">Windows 10 or 11, 64-bit</span><span data-i="d.r2">About 400 MB of disk space</span><span data-i="d.r3">Microsoft Office (optional) for the full Word and PowerPoint layout</span></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/logo-mark.svg" alt=""><span>Planor<span class="wm-b">wise</span></span></a>
+    <span>© 2026 Planorwise</span>
+    <a class="powered" href="https://vayno.dev" target="_blank" rel="noopener"><span data-i="foot.by">Powered by</span> <b>Vayno</b></a>
+  </div>
+</footer>
+
+<script>
+// Download links point at the newest GitHub release.
+const REL = 'https://github.com/harzhe3n/planorwise/releases/latest/download/';
+document.querySelectorAll('.dl-setup').forEach((a) => { a.href = REL + 'Planorwise-Setup-2.0.0.exe'; });
+document.querySelectorAll('.dl-portable').forEach((a) => { a.href = REL + 'Planorwise-2.0.0-portable.exe'; });
+
+// Reveal on scroll
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+// English / Kurdish
+const CKB = {
+  'nav.features': 'تایبەتمەندییەکان', 'nav.tour': 'گەشت', 'nav.themes': 'ڕووکارەکان', 'nav.download': 'داگرتن', 'nav.get': 'بەخۆڕایی وەریبگرە',
+  'hero.tag': 'بەخۆڕایی بۆ ویندۆز · وەشانی 2.0', 'hero.t1': 'پلان بکە. سەرنج بدە. بخوێنە.', 'hero.t2': 'بە ژیرییەوە کاتەکەت بەکاربهێنە.',
+  'hero.lead': 'Planorwise کاتژمێرێکی جوانی سەرنج لەسەر شاشەکەت دادەنێت و هەموو ئەو شتانەت پێدەدات کە بۆ خوێندن پێویستە: بابەت و لێکچەر، نیشانکردن و تێبینی، کارتی فێربوون کە دەتوانیت نەخشەیان بکێشیت، پلانی پڕکراوە و ئامار کە پیشانت دەدات چۆن باشتر دەبیت.',
+  'dl.windows': 'داگرتن بۆ ویندۆز', 'dl.setupSmall': 'دامەزرێنەر · 128 مێگابایت', 'hero.tour': 'گەشتەکە ببینە',
+  'hero.meta': 'ویندۆز 10 و 11 (64-بیت) · ئینگلیزی و کوردی · داتاکانت لەسەر کۆمپیوتەرەکەت دەمێننەوە',
+  'feat.eyebrow': 'هەموو شتێک لە یەک شوێندا', 'feat.title': 'دروستکراوە بۆ ئەو قوتابیانەی دەیانەوێت کارەکانیان تەواو بکەن', 'feat.sub': 'بێ هەژمار، بێ ڕیکلام، بێ ئینتەرنێت. تەنها بیکەرەوە و دەست پێبکە.',
+  'f1.t': 'کاتژمێری سەرنجی سەر شاشە', 'f1.d': 'ویجێتێکی ڕوون لەسەر شاشەکەت: کاتپێو بە ئامانج، ژمێرەری پێچەوانە یان پۆمۆدۆرۆ، لەگەڵ دوگمەی بازدان و تۆماری کات.',
+  'f2.t': 'بابەت و لێکچەر', 'f2.d': 'بابەتێک دروست بکە، لێکچەرەکانی باربکە (PDF، Word، PowerPoint) و بە وردی ببینە چەندت تەواو کردووە.',
+  'f3.t': 'نیشانکردن و تێبینی', 'f3.d': 'سلایدەکانت بخوێنەوە، بە پێنج ڕەنگ نیشانیان بکە، لە تەنیشت لاپەڕەکە تێبینی بنووسە.',
+  'f4.t': 'کارت و نەخشەی کارت', 'f4.d': 'کارتی فێربوون بە دووبارەکردنەوەی ماوەدار، لەگەڵ نەخشەیەک کە کارتەکان پێکەوە دەبەستیتەوە.',
+  'f5.t': 'خشتەی پلان', 'f5.d': 'ئامانجێک بکە بە خانە و لە کاتی کارکردندا پڕیان بکەرەوە. ڕێژەیەک پیشانت دەدات لە کوێیت.',
+  'f6.t': 'ئاماری هاندەر', 'f6.d': 'کۆی ڕۆژانە، هەفتانە و مانگانە بەپێی ئەرک، زنجیرە، نەخشەی گەرمی، و ئایا باشتر دەبیت یان خاوتر.',
+  'f7.t': '13 ڕووکار', 'f7.d': 'مۆر، شووشە، زەریا، ئاوابوون، نیۆن، کاغەز و زیاتر، لە دۆخی تاریک یان ڕووناک.',
+  'f8.t': 'English و کوردی', 'f8.d': 'هەموو بەرنامەکە بە ئینگلیزی و کوردی (سۆرانی) قسە دەکات، لەگەڵ دیزاینی ڕاست بۆ چەپ.',
+  't1.e': 'خوێندن', 't1.t': 'هەموو بابەتێک، هەموو لێکچەرێک، بە یەک سەیرکردن', 't1.d': 'بابەتێک دروست بکە، لێکچەرەکانی تێبکە و Planorwise پێشکەوتنت دەپێوێت. گەیشتن بە دوا لاپەڕە لێکچەرەکە وەک تەواو نیشان دەکات.',
+  't1.l1': 'بازنەی پێشکەوتن بۆ هەر بابەتێک', 't1.l2': '«بەردەوامبوون» لێکچەری داهاتوو دەکاتەوە', 't1.l3': 'کاتی خوێندن بۆ هەر لێکچەرێک',
+  't2.e': 'کارتەکان', 't2.t': 'کارتەکانت بکە بە نەخشەیەکی بیرۆکە', 't2.d': 'کارتەکان لەسەر ڕووبەرێک دابنێ، وەریانبگێڕە، و بەستەری ناونراو لە نێوان بیرۆکە پەیوەندیدارەکاندا بکێشە.',
+  't2.l1': 'ڕاکێشان، بەستنەوە و ناونانی بەستەر', 't2.l2': 'دووبارەکردنەوەی ماوەدار بە 4 هەڵسەنگاندن', 't2.l3': 'کارت لە نیشانەکانت دروست بکە',
+  't3.e': 'پلاندانان', 't3.t': 'ببینە چەند ڕۆیشتوویت، خانە بە خانە', 't3.d': 'پلان خشتەیەکە: بەش بە هەنگاو، هەفتە بە ڕۆژ، یان کاتژمێری سەرنج. بە دەست پڕی بکەرەوە یان با کاتژمێرەکە بۆت پڕ بکاتەوە.',
+  't3.l1': 'نموونە بۆ کۆرس، خوو و تاقیکردنەوە', 't3.l2': 'دواوادە لەگەڵ خانەی ڕۆژانە', 't3.l3': 'خۆی لە کاتی سەرنج پڕ دەبێتەوە',
+  't4.e': 'ئامار', 't4.t': 'بزانە ئایا باشتر دەبیت', 't4.d': 'هەموو ڕۆژ، هەفتە و مانگێک بەراورد بە پێشوو، بەپێی ئەرک دابەشکراو، لەگەڵ باشترین کاتژمێرەکانت.',
+  't4.l1': 'ناونانی هەر ڕۆژ، هەفتە یان مانگێک', 't4.l2': 'هەناردە بۆ ئێکسڵ', 't4.l3': 'ئامانجی ڕۆژانە و زنجیرە',
+  'th.e': 'بیکە بە هی خۆت', 'th.t': 'ویجێتێک بۆ هەموو شاشەیەک', 'th.d': 'ڕووکارێک هەڵبژێرە، قەبارە و ڕوونی بگۆڕە، یان بیکە بە کاتژمێرێکی بچووک.',
+  'd.e': 'داگرتن', 'd.t': 'Planorwise بەخۆڕایی وەربگرە', 'd.d': 'دامەزرێنەر هەڵبژێرە، یان وەشانی گوازراوە کە بەبێ دامەزراندن کار دەکات.',
+  'd.rec': 'پێشنیارکراو', 'd.setup': 'دامەزرێنەر', 'd.setupD': 'Planorwise دادەمەزرێنێت لەگەڵ کورتەڕێ لەسەر مێز و لیستی دەستپێک.', 'd.setupBtn': 'داگرتنی دامەزرێنەر',
+  'd.port': 'گوازراوە', 'd.portD': 'یەک فایل کە یەکسەر کار دەکات. باشە بۆ فلاش یان ئەو کۆمپیوتەرانەی ناتوانیت تێیاندا دابمەزرێنیت.', 'd.portBtn': 'داگرتنی گوازراوە',
+  'd.warnT': 'ویندۆز دەڵێت «Windows protected your PC»؟', 'd.s1': 'ئەمە ئاساییە بۆ بەرنامە نوێیەکان کە هێشتا واژۆ نەکراون.', 'd.s2': 'کرتە لە «More info» بکە، پاشان «Run anyway».', 'd.s3': 'دامەزراندنەکە تەواو بکە. Planorwise خۆی دەکرێتەوە.',
+  'd.r1': 'ویندۆز 10 یان 11، 64-بیت', 'd.r2': 'نزیکەی 400 مێگابایت شوێن', 'd.r3': 'Microsoft Office (ئارەزوومەندانە) بۆ شێوەی تەواوی Word و PowerPoint',
+  'foot.by': 'بە هێزی',
+};
+const EN = {};
+document.querySelectorAll('[data-i]').forEach((e) => { EN[e.dataset.i] = e.textContent; });
+function setLang(l) {
+  document.documentElement.lang = l;
+  document.documentElement.dir = l === 'ckb' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i]').forEach((e) => { e.textContent = (l === 'ckb' ? CKB : EN)[e.dataset.i] || EN[e.dataset.i]; });
+  document.querySelectorAll('[data-lang]').forEach((b) => b.classList.toggle('on', b.dataset.lang === l));
+  try { localStorage.setItem('pw-lang', l); } catch (_) { /* private window */ }
+}
+document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
+try { const saved = localStorage.getItem('pw-lang'); if (saved === 'ckb') setLang('ckb'); } catch (_) { /* ignore */ }
+</script>
+</body>
+</html>
