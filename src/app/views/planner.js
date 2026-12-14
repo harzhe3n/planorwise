@@ -1,11 +1,17 @@
-// Planner: a plan is a rectangle of cells (rows × columns). Each cell is a
-// piece of work; fill cells as you go and see how far you are in percent.
-// A plan can also fill itself from focus time on a task (1 cell = N min).
+// Planner: organized, responsive grid planner with search/filter/sort,
+// brush tools (Done / In progress / Erase), row & column quick-toggle,
+// live ResizeObserver cell sizing, and optional focus-time auto-fill.
 import { t, ic, esc, FT, store, modal, prompt, confirmBox, toast, ring, clamp, emptyState, uid } from '../core.js';
 
 let el = null;
 let selId = null;
-let painting = null; // { value, plan, changed }
+let painting = null; // { value, changed }
+let brush = 2; // 2 = done, 1 = half, 0 = erase
+let q = '';
+let filter = 'all'; // all | active | done | timed
+let sortBy = 'recent'; // recent | progress | deadline
+let showOpts = false;
+let gridRO = null;
 
 const TEMPLATES = {
   blank: { rows: 5, cols: 8 },
@@ -74,29 +80,95 @@ function thumb(p) {
   return `<div class="thumb" style="grid-template-columns:repeat(${p.cols},1fr);--c:${color}">${cells.map((c) => `<i class="v${c}"></i>`).join('')}</div>`;
 }
 
+function filteredPlans(all) {
+  const qq = q.trim().toLowerCase();
+  const list = all.filter((x) => {
+    if (qq && !x.name.toLowerCase().includes(qq) && !(x.task || '').toLowerCase().includes(qq)) return false;
+    const st = planStats(x);
+    if (filter === 'active') return st.pct < 1;
+    if (filter === 'done') return st.pct >= 1;
+    if (filter === 'timed') return x.mode === 'time';
+    return true;
+  });
+  return list.sort((a, b) => {
+    if (sortBy === 'progress') return planStats(b).pct - planStats(a).pct;
+    if (sortBy === 'deadline') {
+      const da = a.deadline || Number.MAX_SAFE_INTEGER;
+      const db = b.deadline || Number.MAX_SAFE_INTEGER;
+      return da - db;
+    }
+    return (b.updated || b.created || 0) - (a.updated || a.created || 0);
+  });
+}
+
 function render() {
   if (!el) return;
+  if (gridRO) { gridRO.disconnect(); gridRO = null; }
   const S = store.S;
-  const plans = S.plans.slice().sort((a, b) => (b.updated || b.created || 0) - (a.updated || a.created || 0));
-  if (!plans.find((p) => p.id === selId)) selId = plans.length ? plans[0].id : null;
-  const p = plans.find((x) => x.id === selId);
+  const all = S.plans.slice();
+  const plans = filteredPlans(all);
+  if (!all.find((p) => p.id === selId)) selId = plans.length ? plans[0].id : (all.length ? all[0].id : null);
+  else if (plans.length && !plans.find((p) => p.id === selId) && q) selId = plans[0].id;
+  const p = all.find((x) => x.id === selId);
+
+  const donePlans = all.filter((x) => planStats(x).pct >= 1).length;
+  const avgPct = all.length ? all.reduce((acc, x) => acc + planStats(x).pct, 0) / all.length : 0;
 
   el.innerHTML = `
-    <header class="page-head"><div><h1>${esc(t('nav.planner'))}</h1><p class="muted">${esc(t('plan.sub'))}</p></div>
-      <button class="btn primary" id="newPlan">${ic('plus')}<span>${esc(t('plan.new'))}</span></button></header>
-    ${plans.length ? `<div class="planner">
-      <div class="plan-list">${plans.map((x, i) => {
-        const st = planStats(x);
-        return `<button class="plan-item${x.id === selId ? ' on' : ''}" data-id="${esc(x.id)}" style="--d:${i * 30}ms">
-          ${thumb(x)}<div class="pi-text"><b>${esc(x.name)}</b><small class="muted">${esc(t('plan.cellsDone', { n: st.done, m: st.total }))}</small></div>
-          <span class="pi-pct" style="color:var(--s${(x.color || 0) % 8})">${FT.pct(st.pct)}</span></button>`;
-      }).join('')}</div>
+    <header class="page-head">
+      <div><h1>${esc(t('nav.planner'))}</h1><p class="muted">${esc(t('plan.sub'))}</p></div>
+      <div class="head-btns">
+        ${all.length ? `<span class="pill-info">${ic('target')}${esc(t('plan.overview', { d: donePlans, n: all.length, p: FT.pct(avgPct) }))}</span>` : ''}
+        <button class="btn primary" id="newPlan">${ic('plus')}<span>${esc(t('plan.new'))}</span></button>
+      </div>
+    </header>
+    ${all.length ? `<div class="planner">
+      <aside class="plan-side card">
+        <div class="pl-side-tools">
+          <label class="search sm">${ic('search')}<input class="input" id="plQ" placeholder="${esc(t('common.search'))}" value="${esc(q)}"></label>
+          <select class="input sm" id="plSort" title="${esc(t('plan.sort'))}">
+            <option value="recent" ${sortBy === 'recent' ? 'selected' : ''}>${esc(t('plan.sortRecent'))}</option>
+            <option value="progress" ${sortBy === 'progress' ? 'selected' : ''}>${esc(t('plan.sortProgress'))}</option>
+            <option value="deadline" ${sortBy === 'deadline' ? 'selected' : ''}>${esc(t('plan.sortDeadline'))}</option>
+          </select>
+        </div>
+        <div class="pl-filters">
+          ${['all', 'active', 'done', 'timed'].map((f) => `<button class="chip sm${filter === f ? ' on' : ''}" data-pf="${f}">${esc(t(`plan.filter.${f}`))}</button>`).join('')}
+        </div>
+        <div class="plan-list">${plans.length ? plans.map((x, i) => {
+          const st = planStats(x);
+          const col = `var(--s${(x.color || 0) % 8})`;
+          const days = x.deadline ? Math.ceil((x.deadline - Date.now()) / FT.DAY) : null;
+          return `<button class="plan-item${x.id === selId ? ' on' : ''}${st.pct >= 1 ? ' done' : ''}" data-id="${esc(x.id)}" style="--d:${Math.min(i, 12) * 20}ms;--pc:${col}">
+            ${thumb(x)}
+            <div class="pi-text">
+              <b>${esc(x.name)}</b>
+              <div class="pi-bar"><i style="width:${(st.pct * 100).toFixed(1)}%"></i></div>
+              <small class="muted">${esc(t('plan.cellsDone', { n: st.done, m: st.total }))}${days != null ? ` · ${days >= 0 ? `${days}d` : '!'}` : ''}</small>
+            </div>
+            <span class="pi-pct" style="color:${col}">${FT.pct(st.pct)}</span>
+          </button>`;
+        }).join('') : `<p class="muted small center" style="padding:18px 8px">${esc(t('map.noMatch'))}</p>`}</div>
+      </aside>
       <div class="plan-edit">${p ? editor(p) : ''}</div>
     </div>` : emptyState('grid', t('plan.emptyTitle'), t('plan.emptyText'), `<button class="btn primary" id="newPlan2">${ic('plus')}<span>${esc(t('plan.new'))}</span></button>`)}`;
 
   el.querySelector('#newPlan').addEventListener('click', newPlan);
   const n2 = el.querySelector('#newPlan2');
   if (n2) n2.addEventListener('click', newPlan);
+
+  const qi = el.querySelector('#plQ');
+  if (qi) {
+    qi.addEventListener('input', () => {
+      q = qi.value;
+      render();
+      const n = el && el.querySelector('#plQ');
+      if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
+    });
+  }
+  const sr = el.querySelector('#plSort');
+  if (sr) sr.addEventListener('change', (e) => { sortBy = e.target.value; render(); });
+  el.querySelectorAll('[data-pf]').forEach((b) => b.addEventListener('click', () => { filter = b.dataset.pf; render(); }));
   el.querySelectorAll('.plan-item').forEach((b) => b.addEventListener('click', () => { selId = b.dataset.id; render(); }));
   if (p) bindEditor(p);
 }
@@ -117,42 +189,81 @@ function editor(p) {
   const tasks = store.S.tasks.filter((x) => !x.archived || x.name === p.task);
   const dl = p.deadline ? new Date(p.deadline) : null;
   const dlVal = dl ? `${dl.getFullYear()}-${FT.pad(dl.getMonth() + 1)}-${FT.pad(dl.getDate())}` : '';
-  const head = Array.from({ length: p.cols }, (_, c) => `<span class="gh" data-col="${c}" title="${esc(t('plan.renameCol'))}">${esc((p.colLabels || [])[c] || String(c + 1))}</span>`).join('');
-  let grid = `<span class="gc"></span>${head}`;
+
+  const head = Array.from({ length: p.cols }, (_, c) => {
+    const label = (p.colLabels || [])[c] || String(c + 1);
+    return `<button class="gh" data-col="${c}" title="${esc(`${label} — ${t('plan.headerTip')}`)}">${esc(label)}</button>`;
+  }).join('');
+
+  let grid = `<span class="gc"></span>${head}<span class="gc-end"></span>`;
   for (let r = 0; r < p.rows; r++) {
-    grid += `<span class="gr" data-row="${r}" title="${esc(t('plan.renameRow'))}">${esc((p.rowLabels || [])[r] || String(r + 1))}</span>`;
+    const rLabel = (p.rowLabels || [])[r] || String(r + 1);
+    let rDone = 0;
+    let rowCells = '';
     for (let c = 0; c < p.cols; c++) {
       const i = r * p.cols + c;
-      grid += `<i class="cell v${cells[i]}" data-i="${i}"></i>`;
+      if (cells[i] === 2) rDone++;
+      const cLabel = (p.colLabels || [])[c] || String(c + 1);
+      rowCells += `<i class="cell v${cells[i]}" data-i="${i}" title="${esc(`${rLabel} · ${cLabel}`)}"></i>`;
     }
+    grid += `<button class="gr${rDone === p.cols ? ' done' : ''}" data-row="${r}" title="${esc(`${rLabel} — ${t('plan.headerTip')}`)}">${esc(rLabel)}</button>${rowCells}<span class="gr-stat${rDone === p.cols ? ' done' : ''}" data-rstat="${r}">${rDone}/${p.cols}</span>`;
   }
+
   return `
     <div class="card plan-card" style="--pc:${color}">
       <div class="plan-top">
         <input class="plan-title" id="pTitle" value="${esc(p.name)}" maxlength="60" spellcheck="false">
         <div class="color-dots">${Array.from({ length: 8 }, (_, i) => `<button class="cdot${(p.color || 0) % 8 === i ? ' on' : ''}" data-color="${i}" style="background:var(--s${i})"></button>`).join('')}</div>
+        <button class="icon-btn${showOpts ? ' on' : ''}" id="pOptsToggle" title="${esc(t('plan.settings'))}">${ic('sliders')}</button>
         <button class="icon-btn" id="pDup" title="${esc(t('plan.duplicate'))}">${ic('copy')}</button>
         <button class="icon-btn danger" id="pDel" title="${esc(t('common.delete'))}">${ic('trash')}</button>
       </div>
+
       <div class="plan-stats">
-        <div class="big-pct">${ring(st.pct, 92, 10, color)}<b>${FT.pct(st.pct)}</b></div>
+        <div class="big-pct">${ring(st.pct, 88, 9, color)}<b>${FT.pct(st.pct)}</b></div>
         <div class="ps-text">
           <div class="ps-line"><b>${st.done}</b><span>${esc(t('plan.of', { n: st.total }))}</span></div>
-          <div class="muted">${esc(t('plan.left', { n: st.left }))}${st.half ? ` · ${esc(t('plan.half', { n: st.half }))}` : ''}</div>
-          <div class="ps-chips">${deadline}${timeMode ? `<span class="pill-info">${ic('clock')}${esc(t('plan.cellIs', { d: FT.fmtDur((p.cellMin || 30) * FT.MIN), task: p.task || '—' }))}</span>` : ''}</div>
+          <div class="muted small">${esc(t('plan.left', { n: st.left }))}${st.half ? ` · ${esc(t('plan.half', { n: st.half }))}` : ''}</div>
+          <div class="ps-chips">
+            ${deadline}
+            ${timeMode ? `<span class="pill-info">${ic('clock')}${esc(t('plan.cellIs', { d: FT.fmtDur((p.cellMin || 30) * FT.MIN), task: p.task || '—' }))}</span>` : ''}
+            ${p.task && !timeMode ? `<button class="pill-info act" id="pStartQuick">${ic('play')}${esc(p.task)}</button>` : ''}
+          </div>
         </div>
-        <div class="ps-size"><span class="muted small">${esc(t('plan.size'))}</span>
-          <div class="stepper"><button data-step="rows,-1">${ic('minus')}</button><b>${p.rows}</b><button data-step="rows,1">${ic('plus')}</button><small>${esc(t('plan.rows'))}</small></div>
-          <div class="stepper"><button data-step="cols,-1">${ic('minus')}</button><b>${p.cols}</b><button data-step="cols,1">${ic('plus')}</button><small>${esc(t('plan.cols'))}</small></div>
+        <div class="ps-controls">
+          ${!timeMode ? `<div class="seg small pl-brush" title="${esc(t('plan.brush'))}">
+            <button class="seg-b${brush === 2 ? ' on' : ''}" data-brush="2"><i class="bdot v2"></i>${esc(t('plan.brushDone'))}</button>
+            <button class="seg-b${brush === 1 ? ' on' : ''}" data-brush="1"><i class="bdot v1"></i>${esc(t('plan.brushHalf'))}</button>
+            <button class="seg-b${brush === 0 ? ' on' : ''}" data-brush="0"><i class="bdot v0"></i>${esc(t('plan.brushClear'))}</button>
+          </div>` : ''}
+          <div class="ps-size-inline">
+            <div class="stepper"><button data-step="rows,-1">${ic('minus')}</button><b>${p.rows}</b><button data-step="rows,1">${ic('plus')}</button><small>${esc(t('plan.rows'))}</small></div>
+            <div class="stepper"><button data-step="cols,-1">${ic('minus')}</button><b>${p.cols}</b><button data-step="cols,1">${ic('plus')}</button><small>${esc(t('plan.cols'))}</small></div>
+          </div>
         </div>
       </div>
-      <div class="plan-grid-wrap"><div class="plan-grid${timeMode ? ' auto' : ''}" id="pGrid" style="grid-template-columns:auto repeat(${p.cols}, var(--cs));--cs:${cellSize(p)}px">${grid}</div></div>
-      <p class="muted small hint">${ic('info')}${esc(timeMode ? t('plan.autoHint') : t('plan.hint'))}</p>
+
+      <div class="plan-grid-wrap" id="pGridWrap">
+        <div class="plan-grid${timeMode ? ' auto' : ''}" id="pGrid" style="grid-template-columns:auto repeat(${p.cols}, var(--cs)) auto;--cs:${cellSize(p)}px">${grid}</div>
+      </div>
+
+      <div class="plan-foot">
+        <div class="pf-quick">
+          <button class="btn ghost sm" id="pAddRow">${ic('plus')}<span>${esc(t('plan.addRow'))}</span></button>
+          <button class="btn ghost sm" id="pAddCol">${ic('plus')}<span>${esc(t('plan.addCol'))}</span></button>
+          ${!timeMode ? `<button class="btn ghost sm" id="pFill">${ic('check')}<span>${esc(t('plan.fillAll'))}</span></button>
+            <button class="btn ghost sm" id="pClear">${ic('eraser')}<span>${esc(t('plan.clear'))}</span></button>` : ''}
+        </div>
+        <p class="muted small hint">${ic('info')}${esc(timeMode ? t('plan.autoHint') : t('plan.hint'))}</p>
+      </div>
     </div>
-    <div class="card plan-opts">
-      <div class="seg">
-        <button class="seg-b${!timeMode ? ' on' : ''}" data-mode="manual">${ic('grid')}${esc(t('plan.manual'))}</button>
-        <button class="seg-b${timeMode ? ' on' : ''}" data-mode="time">${ic('clock')}${esc(t('plan.timed'))}</button>
+
+    <div class="card plan-opts" id="pOptsCard" ${showOpts ? '' : 'hidden'}>
+      <div class="card-head"><h3>${ic('sliders')}${esc(t('plan.settings'))}</h3>
+        <div class="seg small">
+          <button class="seg-b${!timeMode ? ' on' : ''}" data-mode="manual">${ic('grid')}${esc(t('plan.manual'))}</button>
+          <button class="seg-b${timeMode ? ' on' : ''}" data-mode="time">${ic('clock')}${esc(t('plan.timed'))}</button>
+        </div>
       </div>
       <div class="opts-row">
         <label class="field"><span>${esc(t('plan.task'))}</span><select class="input" id="pTask"><option value="">${esc(t('common.none'))}</option>
@@ -160,28 +271,49 @@ function editor(p) {
         ${timeMode ? `<label class="field"><span>${esc(t('plan.cellMin'))}</span><input class="input" type="number" id="pCell" min="5" max="600" value="${p.cellMin || 30}"></label>` : ''}
         <label class="field"><span>${esc(t('plan.deadline'))}</span><input class="input" type="date" id="pDeadline" value="${dlVal}"></label>
       </div>
-      ${!timeMode ? `<div class="opts-row btns"><button class="btn ghost sm" id="pFill">${ic('check')}<span>${esc(t('plan.fillAll'))}</span></button>
-        <button class="btn ghost sm" id="pClear">${ic('eraser')}<span>${esc(t('plan.clear'))}</span></button>
-        ${p.task ? `<button class="btn ghost sm" id="pStart">${ic('play')}<span>${esc(t('plan.startTask'))}</span></button>` : ''}</div>` : ''}
-      <label class="field"><span>${esc(t('plan.note'))}</span><textarea class="input" id="pNote" rows="3" maxlength="2000">${esc(p.note || '')}</textarea></label>
+      ${p.task ? `<div class="opts-row btns"><button class="btn ghost sm" id="pStart">${ic('play')}<span>${esc(t('plan.startTask'))}</span></button></div>` : ''}
+      <label class="field"><span>${esc(t('plan.note'))}</span><textarea class="input" id="pNote" rows="3" maxlength="2000" placeholder="${esc(t('note.placeholder'))}">${esc(p.note || '')}</textarea></label>
     </div>`;
 }
 
-function cellSize(p) {
-  const avail = Math.max(300, (el ? el.clientWidth : 900) - 420);
-  return clamp(Math.floor(avail / (p.cols + 1.5)) - 4, 18, 46);
+function cellSize(p, wrapW) {
+  const avail = Math.max(240, (wrapW || ((el ? el.clientWidth : 900) - 380)) - 130);
+  return clamp(Math.floor(avail / (p.cols + 0.4)) - 5, 20, 48);
 }
 
 function bindEditor(p0) {
   let p = { ...p0, cells: cellsFor(p0) };
   const q = (s) => el.querySelector(s);
+
+  const wrap = q('#pGridWrap');
+  const grid = q('#pGrid');
+  if (wrap && grid && typeof ResizeObserver !== 'undefined') {
+    gridRO = new ResizeObserver((entries) => {
+      const w = entries[0] && entries[0].contentRect.width;
+      if (w > 100) grid.style.setProperty('--cs', `${cellSize(p0, w)}px`);
+    });
+    gridRO.observe(wrap);
+  }
+
   q('#pTitle').addEventListener('change', (e) => { const v = e.target.value.trim(); if (v) save({ ...p0, name: v }); });
+  q('#pOptsToggle').addEventListener('click', () => {
+    showOpts = !showOpts;
+    q('#pOptsToggle').classList.toggle('on', showOpts);
+    q('#pOptsCard').hidden = !showOpts;
+  });
   el.querySelectorAll('[data-color]').forEach((b) => b.addEventListener('click', () => save({ ...p0, color: Number(b.dataset.color) })));
+  el.querySelectorAll('[data-brush]').forEach((b) => b.addEventListener('click', () => {
+    brush = Number(b.dataset.brush);
+    el.querySelectorAll('[data-brush]').forEach((x) => x.classList.toggle('on', x === b));
+  }));
   el.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => {
     const [k, d] = b.dataset.step.split(',');
     const next = k === 'rows' ? resize(p0, p0.rows + Number(d), p0.cols) : resize(p0, p0.rows, p0.cols + Number(d));
     save(next);
   }));
+  q('#pAddRow').addEventListener('click', () => save(resize(p0, p0.rows + 1, p0.cols)));
+  q('#pAddCol').addEventListener('click', () => save(resize(p0, p0.rows, p0.cols + 1)));
+
   el.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
     const mode = b.dataset.mode;
     if (mode === p0.mode || (mode === 'manual' && !p0.mode)) return;
@@ -213,28 +345,63 @@ function bindEditor(p0) {
   if (clear) clear.addEventListener('click', async () => {
     if (await confirmBox(t('plan.clearConfirm'), t('plan.clear'))) save({ ...p0, cells: p.cells.map(() => 0) });
   });
+  const startTask = () => { api.act('setTask', { task: p0.task }); api.act('start'); toast(t('timer.taskSet', { name: p0.task }), 'play'); };
   const startB = q('#pStart');
-  if (startB) startB.addEventListener('click', () => { api.act('setTask', { task: p0.task }); api.act('start'); toast(t('timer.taskSet', { name: p0.task }), 'play'); });
+  if (startB) startB.addEventListener('click', startTask);
+  const startQ = q('#pStartQuick');
+  if (startQ) startQ.addEventListener('click', startTask);
 
-  el.querySelectorAll('[data-row]').forEach((s) => s.addEventListener('dblclick', async () => {
-    const r = Number(s.dataset.row);
-    const v = await prompt(t('plan.renameRow'), (p0.rowLabels || [])[r] || '', { placeholder: String(r + 1) });
-    if (v === null) return;
-    const rowLabels = (p0.rowLabels || []).slice();
-    rowLabels[r] = v;
-    save({ ...p0, rowLabels });
-  }));
-  el.querySelectorAll('[data-col]').forEach((s) => s.addEventListener('dblclick', async () => {
-    const c = Number(s.dataset.col);
-    const v = await prompt(t('plan.renameCol'), (p0.colLabels || [])[c] || '', { placeholder: String(c + 1) });
-    if (v === null) return;
-    const colLabels = (p0.colLabels || []).slice();
-    colLabels[c] = v;
-    save({ ...p0, colLabels });
-  }));
+  // Row / column headers: single click toggles full row/col (in manual mode); double-click renames
+  let clickT = null;
+  el.querySelectorAll('[data-row]').forEach((s) => {
+    s.addEventListener('click', () => {
+      if (p0.mode === 'time') return;
+      clearTimeout(clickT);
+      clickT = setTimeout(() => {
+        const r = Number(s.dataset.row);
+        const start = r * p0.cols;
+        const allDone = p.cells.slice(start, start + p0.cols).every((v) => v === 2);
+        const val = allDone ? 0 : 2;
+        const next = p.cells.slice();
+        for (let c = 0; c < p0.cols; c++) next[start + c] = val;
+        save({ ...p0, cells: next });
+      }, 210);
+    });
+    s.addEventListener('dblclick', async () => {
+      clearTimeout(clickT);
+      const r = Number(s.dataset.row);
+      const v = await prompt(t('plan.renameRow'), (p0.rowLabels || [])[r] || '', { placeholder: String(r + 1) });
+      if (v === null) return;
+      const rowLabels = (p0.rowLabels || []).slice();
+      rowLabels[r] = v;
+      save({ ...p0, rowLabels });
+    });
+  });
+  el.querySelectorAll('[data-col]').forEach((s) => {
+    s.addEventListener('click', () => {
+      if (p0.mode === 'time') return;
+      clearTimeout(clickT);
+      clickT = setTimeout(() => {
+        const c = Number(s.dataset.col);
+        let allDone = true;
+        for (let r = 0; r < p0.rows; r++) if (p.cells[r * p0.cols + c] !== 2) { allDone = false; break; }
+        const val = allDone ? 0 : 2;
+        const next = p.cells.slice();
+        for (let r = 0; r < p0.rows; r++) next[r * p0.cols + c] = val;
+        save({ ...p0, cells: next });
+      }, 210);
+    });
+    s.addEventListener('dblclick', async () => {
+      clearTimeout(clickT);
+      const c = Number(s.dataset.col);
+      const v = await prompt(t('plan.renameCol'), (p0.colLabels || [])[c] || '', { placeholder: String(c + 1) });
+      if (v === null) return;
+      const colLabels = (p0.colLabels || []).slice();
+      colLabels[c] = v;
+      save({ ...p0, colLabels });
+    });
+  });
 
-  // painting cells: press and drag across cells; right-click = half done
-  const grid = q('#pGrid');
   if (p0.mode === 'time') return;
   const setCell = (cellEl, v) => {
     const i = Number(cellEl.dataset.i);
@@ -242,21 +409,22 @@ function bindEditor(p0) {
     p.cells[i] = v;
     cellEl.className = `cell v${v} pop`;
     painting.changed = true;
-    liveStats(p);
+    liveStats(p, Math.floor(i / p0.cols));
   };
-  grid.addEventListener('mousedown', (e) => {
+  grid.addEventListener('pointerdown', (e) => {
     const c = e.target.closest('.cell');
     if (!c) return;
     e.preventDefault();
     const i = Number(c.dataset.i);
-    const v = e.button === 2 ? (p.cells[i] === 1 ? 0 : 1) : (p.cells[i] === 2 ? 0 : 2);
+    const v = e.button === 2 ? (p.cells[i] === 1 ? 0 : 1) : (p.cells[i] === brush ? 0 : brush);
     painting = { value: v, changed: false };
     setCell(c, v);
   });
-  grid.addEventListener('mouseover', (e) => {
+  grid.addEventListener('pointermove', (e) => {
     if (!painting) return;
-    const c = e.target.closest('.cell');
-    if (c) setCell(c, painting.value);
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    const c = hit && hit.closest('.cell');
+    if (c && grid.contains(c)) setCell(c, painting.value);
   });
   grid.addEventListener('contextmenu', (e) => e.preventDefault());
   const stop = () => {
@@ -265,12 +433,11 @@ function bindEditor(p0) {
     painting = null;
     if (changed) save({ ...p0, cells: p.cells.slice() });
   };
-  window.addEventListener('mouseup', stop, { once: true });
-  grid.addEventListener('mouseup', stop);
+  window.addEventListener('pointerup', stop, { once: true });
+  grid.addEventListener('pointerup', stop);
 }
 
-// Update the % and counts while painting, before the save round-trip.
-function liveStats(p) {
+function liveStats(p, rowIdx) {
   const st = planStats(p);
   const big = el.querySelector('.big-pct');
   if (big) {
@@ -283,6 +450,17 @@ function liveStats(p) {
   if (line) line.textContent = st.done;
   const item = el.querySelector(`.plan-item[data-id="${CSS.escape(p.id)}"] .pi-pct`);
   if (item) item.textContent = FT.pct(st.pct);
+  const bar = el.querySelector(`.plan-item[data-id="${CSS.escape(p.id)}"] .pi-bar i`);
+  if (bar) bar.style.width = `${(st.pct * 100).toFixed(1)}%`;
+  if (rowIdx != null) {
+    const start = rowIdx * p.cols;
+    let rDone = 0;
+    for (let c = 0; c < p.cols; c++) if (p.cells[start + c] === 2) rDone++;
+    const rs = el.querySelector(`[data-rstat="${rowIdx}"]`);
+    if (rs) { rs.textContent = `${rDone}/${p.cols}`; rs.classList.toggle('done', rDone === p.cols); }
+    const rh = el.querySelector(`[data-row="${rowIdx}"]`);
+    if (rh) rh.classList.toggle('done', rDone === p.cols);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -351,25 +529,14 @@ function newPlan() {
   });
 }
 
-let resizeTimer = null;
-function onResize() {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => {
-    const grid = el && el.querySelector('#pGrid');
-    const p = store.S.plans.find((x) => x.id === selId);
-    if (grid && p) grid.style.setProperty('--cs', `${cellSize(p)}px`);
-  }, 100);
-}
-
 export default {
   enter(root) {
     el = root;
     render();
-    window.addEventListener('resize', onResize);
   },
   render() { if (!painting) render(); },
   leave() {
+    if (gridRO) { gridRO.disconnect(); gridRO = null; }
     el = null;
-    window.removeEventListener('resize', onResize);
   },
 };

@@ -62,8 +62,25 @@ code { font-family: Consolas, monospace; font-size: 13px; background: var(--card
     </div>
 
     <div class="card">
-      <div class="top"><div class="tabs"><button class="on" data-t="keys">Keys</button><button data-t="users">Accounts</button></div>
+      <div class="top"><div class="tabs"><button class="on" data-t="keys">Keys</button><button data-t="users">Accounts</button><button data-t="updates">Updates &amp; Inbox</button></div>
         <input id="q" placeholder="Search" style="max-width:240px"></div>
+      <div id="updBox" class="hide" style="margin-top:14px">
+        <div class="row" style="margin-bottom:10px">
+          <label>Version<input id="uVer" placeholder="2.3.0" style="width:120px"></label>
+          <label style="flex:1">Title<input id="uTitle" placeholder="Planorwise 2.3.0 — New features"></label>
+          <label style="flex:1.4">Installer URL (.exe)<input id="uUrl" placeholder="https://.../Planorwise-Setup-2.3.0.exe"></label>
+          <label style="flex:1">SHA-256 (optional)<input id="uSha" placeholder="64-char hex"></label>
+        </div>
+        <div class="row" style="margin-bottom:14px">
+          <label style="flex:1">Release notes (one per line)<input id="uNotes" placeholder="Added PDF drawing, 12 new themes, Rust engine..."></label>
+          <button class="primary" id="pubUpd">Publish Update</button>
+        </div>
+        <div class="row" style="margin-bottom:14px;padding-top:10px;border-top:1px solid var(--line)">
+          <label style="flex:1">Inbox announcement title<input id="aTitle" placeholder="Weekend study challenge!"></label>
+          <label style="flex:2">Message<input id="aBody" placeholder="Write a message to appear in every user's Inbox..."></label>
+          <button id="pubAnn">Send to Inbox</button>
+        </div>
+      </div>
       <div class="scroll"><table id="tbl"></table></div>
     </div>
   </div>
@@ -87,13 +104,14 @@ async function load() {
 }
 function draw() {
   const q = $('#q').value.toLowerCase();
+  $('#updBox').classList.toggle('hide', tab !== 'updates');
   if (tab === 'keys') {
     const rows = data.keys.filter((k) => !q || (k.key + k.note + k.usedByEmail).toLowerCase().includes(q));
     $('#tbl').innerHTML = '<tr><th>Key</th><th>Length</th><th>Note</th><th>Created</th><th>Status</th><th></th></tr>' + rows.map((k) => `<tr>
       <td><code>${esc(k.key)}</code> <button class="sm" data-copy="${esc(k.key)}">Copy</button></td><td>${k.days} days</td><td>${esc(k.note)}</td><td class="muted">${day(k.created)}</td>
       <td>${k.revoked ? '<span class="bad">Revoked</span>' : k.usedBy ? `<span class="ok">Used</span> <span class="muted">by ${esc(k.usedByEmail)}, ${day(k.usedAt)}</span>` : 'Not used yet'}</td>
       <td>${k.usedBy ? '' : `<button class="sm ${k.revoked ? '' : 'danger'}" data-revoke="${esc(k.key)}">${k.revoked ? 'Restore' : 'Revoke'}</button>`}</td></tr>`).join('');
-  } else {
+  } else if (tab === 'users') {
     const now = Date.now();
     const rows = data.users.filter((u) => !q || (u.email + u.name).toLowerCase().includes(q));
     $('#tbl').innerHTML = '<tr><th>Account</th><th>Pro until</th><th>Devices</th><th>Joined</th><th></th></tr>' + rows.map((u) => `<tr>
@@ -102,6 +120,12 @@ function draw() {
       <td>${u.devices.length} / ${u.maxDevices}</td><td class="muted">${day(u.created)}</td>
       <td><button class="sm" data-add="${u.id}">+30 days</button> <button class="sm" data-devs="${u.id}">Reset devices</button>
         <button class="sm danger" data-ban="${u.id}" data-b="${u.banned ? 0 : 1}">${u.banned ? 'Unblock' : 'Block'}</button></td></tr>`).join('');
+  } else {
+    const rels = data.releases || [];
+    const anns = data.announcements || [];
+    $('#tbl').innerHTML = '<tr><th>Type</th><th>Title / Version</th><th>Details</th><th>Date</th><th></th></tr>'
+      + rels.map((r) => `<tr><td><span class="ok">Update v${esc(r.version)}</span></td><td><b>${esc(r.title)}</b><br><span class="muted">${esc(r.url)}</span></td><td>${esc(r.notes)}</td><td class="muted">${day(r.publishedAt)}</td><td><button class="sm danger" data-delrel="${esc(r.id)}">Delete</button></td></tr>`).join('')
+      + anns.map((a) => `<tr><td>Inbox</td><td><b>${esc(a.title)}</b></td><td>${esc(a.body)}</td><td class="muted">${day(a.created)}</td><td><button class="sm danger" data-delann="${esc(a.id)}">Delete</button></td></tr>`).join('');
   }
 }
 async function open() {
@@ -119,6 +143,20 @@ $('#make').onclick = async () => {
   navigator.clipboard && navigator.clipboard.writeText(r.keys.join('\n')).catch(() => {});
   load();
 };
+$('#pubUpd').onclick = async () => {
+  try {
+    await api('/api/admin/update', { version: $('#uVer').value, title: $('#uTitle').value, url: $('#uUrl').value, sha256: $('#uSha').value, notes: $('#uNotes').value });
+    $('#uVer').value = ''; $('#uTitle').value = ''; $('#uUrl').value = ''; $('#uSha').value = ''; $('#uNotes').value = '';
+    load();
+  } catch (e) { alert('Failed: ' + e.message); }
+};
+$('#pubAnn').onclick = async () => {
+  try {
+    await api('/api/admin/announcement', { title: $('#aTitle').value, body: $('#aBody').value });
+    $('#aTitle').value = ''; $('#aBody').value = '';
+    load();
+  } catch (e) { alert('Failed: ' + e.message); }
+};
 $('#tbl').onclick = async (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.copy) { navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; return; }
@@ -126,6 +164,8 @@ $('#tbl').onclick = async (e) => {
   if (b.dataset.add) await api('/api/admin/user', { id: b.dataset.add, addDays: 30 });
   if (b.dataset.devs) await api('/api/admin/user', { id: b.dataset.devs, resetDevices: true });
   if (b.dataset.ban && confirm(b.dataset.b === '1' ? 'Block this account? It is signed out everywhere.' : 'Unblock this account?')) await api('/api/admin/user', { id: b.dataset.ban, banned: b.dataset.b === '1' });
+  if (b.dataset.delrel) await api('/api/admin/update/delete', { id: b.dataset.delrel });
+  if (b.dataset.delann) await api('/api/admin/announcement/delete', { id: b.dataset.delann });
   load();
 };
 if (KEY) open();

@@ -23,6 +23,13 @@ contextBridge.exposeInMainWorld('api', {
   appInfo: () => ipcRenderer.invoke('app:info'),
   account: (kind, payload) => ipcRenderer.invoke('account', kind, payload),
   accountToken: () => ipcRenderer.invoke('account:token'),
+  getUpdateState: () => ipcRenderer.invoke('updates:get'),
+  checkUpdates: () => ipcRenderer.invoke('updates:check'),
+  installUpdate: () => ipcRenderer.invoke('updates:install'),
+  onUpdate: (cb) => ipcRenderer.on('update:state', (_e, s) => cb(s)),
+  markInboxRead: (id) => ipcRenderer.invoke('inbox:read', id),
+  markAllInboxRead: () => ipcRenderer.invoke('inbox:readAll'),
+  simplifyStroke: (pts, eps) => ipcRenderer.invoke('engine:simplify', pts, eps),
 
   pickDocs: (subjectId) => ipcRenderer.invoke('docs:pick', subjectId),
   importDocs: (paths, subjectId) => ipcRenderer.invoke('docs:import', paths, subjectId),

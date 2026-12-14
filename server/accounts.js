@@ -23,8 +23,10 @@ const KEY_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 module.exports = function accounts({ dataDir, adminKey, buyText, buyUrl }) {
   const file = path.join(dataDir, 'accounts.json');
-  let db = { users: {}, tokens: {}, keys: {} };
+  let db = { users: {}, tokens: {}, keys: {}, releases: [], announcements: [] };
   try { db = { ...db, ...JSON.parse(fs.readFileSync(file, 'utf8')) }; } catch (_) { /* first run */ }
+  if (!Array.isArray(db.releases)) db.releases = [];
+  if (!Array.isArray(db.announcements)) db.announcements = [];
   let saveTimer = null;
 
   function save(now) {
@@ -129,7 +131,7 @@ module.exports = function accounts({ dataDir, adminKey, buyText, buyUrl }) {
 
   async function handle(req, res, url) {
     const p = url.pathname;
-    if (!p.startsWith('/api/auth/') && !p.startsWith('/api/me') && !p.startsWith('/api/license/') && !p.startsWith('/api/admin/') && p !== '/admin' && p !== '/api/info') return false;
+    if (!p.startsWith('/api/auth/') && !p.startsWith('/api/me') && !p.startsWith('/api/license/') && !p.startsWith('/api/admin/') && p !== '/admin' && p !== '/api/info' && p !== '/api/updates') return false;
 
     if (p === '/admin' && req.method === 'GET') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -210,6 +212,12 @@ module.exports = function accounts({ dataDir, adminKey, buyText, buyUrl }) {
 
     if (p === '/api/info' && req.method === 'GET') return json(res, 200, { buyText, buyUrl }), true;
 
+    if (p === '/api/updates' && req.method === 'GET') {
+      const releases = db.releases.slice().sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
+      const announcements = db.announcements.slice().sort((a, b) => (b.created || 0) - (a.created || 0)).slice(0, 30);
+      return json(res, 200, { latest: releases[0] || null, releases: releases.slice(0, 15), announcements }), true;
+    }
+
     /* ---------------- admin ---------------- */
     if (p.startsWith('/api/admin/')) {
       if (!adminKey) return json(res, 403, { error: 'noadmin' }), true;
@@ -223,7 +231,9 @@ module.exports = function accounts({ dataDir, adminKey, buyText, buyUrl }) {
         const keys = Object.values(db.keys).sort((a, b) => b.created - a.created).map((k) => ({
           ...k, usedByEmail: k.usedBy && db.users[k.usedBy] ? db.users[k.usedBy].email : '',
         }));
-        return json(res, 200, { users, keys, stats: { users: users.length, pro: users.filter((u) => u.proUntil > now).length, unused: keys.filter((k) => !k.usedBy && !k.revoked).length } }), true;
+        const releases = db.releases.slice().sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
+        const announcements = db.announcements.slice().sort((a, b) => (b.created || 0) - (a.created || 0));
+        return json(res, 200, { users, keys, releases, announcements, stats: { users: users.length, pro: users.filter((u) => u.proUntil > now).length, unused: keys.filter((k) => !k.usedBy && !k.revoked).length } }), true;
       }
       const b = req.method === 'POST' ? await readBody(req) : {};
       if (p === '/api/admin/keys' && req.method === 'POST') {
@@ -256,6 +266,53 @@ module.exports = function accounts({ dataDir, adminKey, buyText, buyUrl }) {
         if (b.logout || b.banned) for (const [h, r] of Object.entries(db.tokens)) if (r.uid === u.id) delete db.tokens[h];
         save(true);
         return json(res, 200, { user: publicUser(u) }), true;
+      }
+      if (p === '/api/admin/update' && req.method === 'POST') {
+        const version = String((b && b.version) || '').trim().replace(/^v/i, '').slice(0, 32);
+        const urlStr = String((b && b.url) || '').trim().slice(0, 600);
+        if (!version || !/^https?:\/\//i.test(urlStr)) return json(res, 400, { error: 'bad' }), true;
+        const rel = {
+          id: `rel_${Date.now().toString(36)}`,
+          version,
+          title: String((b && b.title) || `Planorwise ${version}`).trim().slice(0, 120),
+          notes: String((b && b.notes) || '').trim().slice(0, 4000),
+          url: urlStr,
+          sha256: String((b && b.sha256) || '').trim().toLowerCase().slice(0, 64),
+          mandatory: !!(b && b.mandatory),
+          publishedAt: Date.now(),
+        };
+        db.releases = db.releases.filter((r) => r.version !== version);
+        db.releases.unshift(rel);
+        save(true);
+        console.log('release published', version);
+        return json(res, 200, { ok: true, release: rel }), true;
+      }
+      if (p === '/api/admin/update/delete' && req.method === 'POST') {
+        const id = String((b && b.id) || '');
+        db.releases = db.releases.filter((r) => r.id !== id && r.version !== id);
+        save(true);
+        return json(res, 200, { ok: true }), true;
+      }
+      if (p === '/api/admin/announcement' && req.method === 'POST') {
+        const title = String((b && b.title) || '').trim().slice(0, 120);
+        const body = String((b && b.body) || '').trim().slice(0, 3000);
+        if (!title) return json(res, 400, { error: 'bad' }), true;
+        const item = {
+          id: `ann_${Date.now().toString(36)}`,
+          title,
+          body,
+          kind: ['news', 'tip', 'update'].includes(b && b.kind) ? b.kind : 'news',
+          created: Date.now(),
+        };
+        db.announcements.unshift(item);
+        save(true);
+        return json(res, 200, { ok: true, announcement: item }), true;
+      }
+      if (p === '/api/admin/announcement/delete' && req.method === 'POST') {
+        const id = String((b && b.id) || '');
+        db.announcements = db.announcements.filter((a) => a.id !== id);
+        save(true);
+        return json(res, 200, { ok: true }), true;
       }
       return json(res, 404, { error: 'notfound' }), true;
     }

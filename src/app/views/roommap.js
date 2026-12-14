@@ -1,7 +1,8 @@
-// Shared card map inside an online room. Each card ("rnode") and link
-// ("rlink") is its own row, so friends can edit the same map at once;
-// dragging is streamed live to everyone.
+// Shared card & knowledge map inside an online room. Supports Q&A cards,
+// notes, concepts, formulas, checklists, summaries, questions, links, and
+// custom node colors streamed live to everyone in the room.
 import { t, ic, esc, modal, clamp, toast, uid } from '../core.js';
+import { NODE_COLORS, NODE_TYPES, resolveNodeColor, renderTypedNodeBody } from './cardmap.js';
 
 const ZMIN = 0.25;
 const ZMAX = 2.5;
@@ -19,10 +20,13 @@ export function mountRoomMap(host, room, mapId, opts = {}) {
     return room.list('rlink', (d) => d.map === mapId && ids.has(d.a) && ids.has(d.b));
   };
   const pos = (n) => live.get(n.id) || { x: n.data.x, y: n.data.y };
+  const typeOf = (d) => (d && d.type) || 'card';
+  const colorOf = (d) => resolveNodeColor(d && d.color, 'var(--accent)');
 
   host.innerHTML = `
     <div class="cm-tools">
-      <button class="btn primary sm" data-r="add">${ic('plus')}<span>${esc(t('map.addCard'))}</span></button>
+      <button class="btn primary sm" data-r="add">${ic('plus')}<span>${esc(t('map.addNode'))}</span></button>
+      <button class="btn ghost sm" data-r="addNote">${ic('note')}<span>${esc(t('node.note'))}</span></button>
       <span class="cm-count muted" data-r="count"></span><span class="grow"></span>
       <button class="icon-btn" data-r="out" title="${esc(t('study.zoomOut'))}">${ic('zoomOut')}</button>
       <span class="cm-zoom" data-r="zoom">100%</span>
@@ -48,14 +52,18 @@ export function mountRoomMap(host, room, mapId, opts = {}) {
 
   function nodeHtml(n) {
     const d = n.data;
-    const f = flipped.has(n.id);
+    const type = typeOf(d);
+    const nt = NODE_TYPES.find((x) => x.id === type) || NODE_TYPES[0];
+    const f = type === 'card' && flipped.has(n.id);
     const p = pos(n);
-    return `<div class="cm-node${f ? ' flipped' : ''}${sel && sel.id === n.id ? ' sel' : ''}${live.has(n.id) ? ' remote' : ''}" data-node="${esc(n.id)}"
-        style="left:${p.x}px;top:${p.y}px;--dc:var(--s${(d.color || 0) % 8})">
-      <div class="cm-n-top"><i class="dot"></i><span>${esc(d.by || n.updated_by || '')}</span><em>${esc(f ? t('cards.back') : t('cards.front'))}</em></div>
-      <div class="cm-n-text">${esc(f ? d.back || '…' : d.front)}</div>
+    const tag = type === 'card' ? (f ? t('cards.back') : t('cards.front')) : t(`node.${type}`);
+    return `<div class="cm-node t-${type}${f ? ' flipped' : ''}${sel && sel.id === n.id ? ' sel' : ''}${live.has(n.id) ? ' remote' : ''}" data-node="${esc(n.id)}"
+        style="left:${p.x}px;top:${p.y}px;--dc:${colorOf(d)}">
+      <div class="cm-n-top"><span class="cm-n-ic">${ic(nt.icon)}</span><span>${esc(d.by || n.updated_by || '')}</span><em>${esc(tag)}</em></div>
+      ${renderTypedNodeBody(type, d, f)}
       <div class="cm-n-acts">
-        <button class="icon-btn sm" data-a="flip" title="${esc(t('map.flip'))}">${ic('flip')}</button>
+        <button class="icon-btn sm" data-a="color" title="${esc(t('common.color'))}">${ic('palette')}</button>
+        ${type === 'card' ? `<button class="icon-btn sm" data-a="flip" title="${esc(t('map.flip'))}">${ic('flip')}</button>` : ''}
         <button class="icon-btn sm" data-a="edit" title="${esc(t('common.edit'))}">${ic('edit')}</button>
         <button class="icon-btn sm danger" data-a="remove" title="${esc(t('common.delete'))}">${ic('trash')}</button>
       </div>
@@ -67,7 +75,7 @@ export function mountRoomMap(host, room, mapId, opts = {}) {
     const n = room.get(id);
     const e = host.querySelector(`.cm-node[data-node="${CSS.escape(id)}"]`);
     const p = n ? pos(n) : { x: 0, y: 0 };
-    return { x: p.x + (e ? e.offsetWidth : 220) / 2, y: p.y + (e ? e.offsetHeight : 90) / 2 };
+    return { x: p.x + (e ? e.offsetWidth : 230) / 2, y: p.y + (e ? e.offsetHeight : 96) / 2 };
   }
 
   function curve(a, b) {
@@ -87,7 +95,7 @@ export function mountRoomMap(host, room, mapId, opts = {}) {
       const c = curve(centerOf(l.data.a), centerOf(l.data.b));
       const isSel = sel && sel.id === l.id;
       const a = room.get(l.data.a);
-      paths += `<path class="cm-link${isSel ? ' sel' : ''}" d="${c.d}" style="--lc:var(--s${((a && a.data.color) || 0) % 8})"/><path class="cm-hit" data-link="${esc(l.id)}" d="${c.d}"/>`;
+      paths += `<path class="cm-link${isSel ? ' sel' : ''}" d="${c.d}" style="--lc:${a ? colorOf(a.data) : 'var(--accent)'}"/><path class="cm-hit" data-link="${esc(l.id)}" d="${c.d}"/>`;
       lbl += `<button class="cm-label${l.data.label ? '' : ' empty'}${isSel ? ' sel' : ''}" data-link="${esc(l.id)}" style="left:${c.mx}px;top:${c.my}px">${l.data.label ? esc(l.data.label) : ic('plus')}</button>`;
     }
     if (temp) paths += `<path class="cm-link temp" d="${curve(temp.a, temp.b).d}"/>`;
@@ -127,7 +135,7 @@ export function mountRoomMap(host, room, mapId, opts = {}) {
     let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
     for (const n of list) {
       const p = pos(n);
-      x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x + 220); y1 = Math.max(y1, p.y + 100);
+      x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x + 230); y1 = Math.max(y1, p.y + 105);
     }
     const pad = 60;
     const z = clamp(Math.min((canvas.clientWidth - pad * 2) / (x1 - x0), (canvas.clientHeight - pad * 2) / (y1 - y0)), ZMIN, 1.4);
@@ -136,6 +144,23 @@ export function mountRoomMap(host, room, mapId, opts = {}) {
   }
 
   function hidePop() { $('pop').hidden = true; }
+
+  function colorPop(n) {
+    const pop = $('pop');
+    const p = pos(n);
+    const e = host.querySelector(`.cm-node[data-node="${CSS.escape(n.id)}"]`);
+    const w = e ? e.offsetWidth : 230;
+    pop.style.left = `${view.x + (p.x + w / 2) * view.z}px`;
+    pop.style.top = `${Math.max(8, view.y + p.y * view.z - 48)}px`;
+    pop.hidden = false;
+    pop.innerHTML = `<div class="cm-cpick">${NODE_COLORS.map((c) => `<button class="cdot${n.data.color === c.id ? ' on' : ''}" data-nc="${c.id}" style="background:${c.hex}"></button>`).join('')}</div>`;
+    pop.querySelectorAll('[data-nc]').forEach((b) => b.addEventListener('mousedown', (ev) => {
+      ev.preventDefault();
+      const cur = room.get(n.id) || n;
+      hidePop();
+      room.put('rnode', n.id, { ...cur.data, color: b.dataset.nc });
+    }));
+  }
 
   function linkPop(l) {
     const pop = $('pop');
@@ -161,26 +186,111 @@ export function mountRoomMap(host, room, mapId, opts = {}) {
     pop.querySelector('button').addEventListener('mousedown', (e) => { e.preventDefault(); sel = null; hidePop(); room.del(l.id); });
   }
 
-  function cardDialog(n, at) {
+  function nodeDialog(n, at, initType = 'card') {
+    let curType = n ? typeOf(n.data) : initType;
+    const ntDef = (id) => NODE_TYPES.find((x) => x.id === id) || NODE_TYPES[0];
+    let curColor = n ? (typeof n.data.color === 'string' ? n.data.color : '') : (ntDef(curType).defaultColor || 'violet');
     const body = document.createElement('div');
-    body.innerHTML = `<label class="field"><span>${esc(t('cards.front'))}</span><textarea class="input" id="rf" rows="2" placeholder="${esc(t('cards.frontPh'))}"></textarea></label>
-      <label class="field"><span>${esc(t('cards.back'))}</span><textarea class="input" id="rb" rows="3" placeholder="${esc(t('cards.backPh'))}"></textarea></label>`;
-    body.querySelector('#rf').value = n ? n.data.front : '';
-    body.querySelector('#rb').value = n ? n.data.back || '' : '';
+    body.className = 'node-dlg';
+
+    function buildFields() {
+      const f = body.querySelector('#rfBox');
+      if (curType === 'card') {
+        f.innerHTML = `<label class="field"><span>${esc(t('cards.front'))}</span><textarea class="input" id="rf" rows="2" placeholder="${esc(t('cards.frontPh'))}"></textarea></label>
+          <label class="field"><span>${esc(t('cards.back'))}</span><textarea class="input" id="rb" rows="3" placeholder="${esc(t('cards.backPh'))}"></textarea></label>`;
+        f.querySelector('#rf').value = n ? (n.data.front || '') : '';
+        f.querySelector('#rb').value = n ? (n.data.back || '') : '';
+      } else if (curType === 'checklist') {
+        f.innerHTML = `<label class="field"><span>${esc(t('node.title'))}</span><input class="input" id="rt" maxlength="80" placeholder="${esc(t('node.checklistPh'))}"></label>
+          <label class="field"><span>${esc(t('node.itemsHint'))}</span><textarea class="input" id="ri" rows="4" placeholder="${esc(t('node.itemsPh'))}"></textarea></label>`;
+        f.querySelector('#rt').value = n ? (n.data.title || '') : '';
+        f.querySelector('#ri').value = n && Array.isArray(n.data.items) ? n.data.items.map((x) => x.text).join('\n') : '';
+      } else if (curType === 'formula') {
+        f.innerHTML = `<label class="field"><span>${esc(t('node.title'))}</span><input class="input" id="rt" maxlength="80"></label>
+          <label class="field"><span>${esc(t('node.formula'))}</span><textarea class="input mono" id="rb" rows="3"></textarea></label>
+          <label class="field"><span>${esc(t('node.explain'))}</span><textarea class="input" id="rn" rows="2"></textarea></label>`;
+        f.querySelector('#rt').value = n ? (n.data.title || '') : '';
+        f.querySelector('#rb').value = n ? (n.data.body || '') : '';
+        f.querySelector('#rn').value = n ? (n.data.note || '') : '';
+      } else if (curType === 'link') {
+        f.innerHTML = `<label class="field"><span>${esc(t('node.title'))}</span><input class="input" id="rt" maxlength="80"></label>
+          <label class="field"><span>${esc(t('node.url'))}</span><input class="input mono" id="ru" maxlength="500" placeholder="https://..."></label>
+          <label class="field"><span>${esc(t('node.noteBody'))}</span><textarea class="input" id="rb" rows="2"></textarea></label>`;
+        f.querySelector('#rt').value = n ? (n.data.title || '') : '';
+        f.querySelector('#ru').value = n ? (n.data.url || '') : '';
+        f.querySelector('#rb').value = n ? (n.data.body || '') : '';
+      } else {
+        f.innerHTML = `<label class="field"><span>${esc(t('node.title'))}</span><input class="input" id="rt" maxlength="80"></label>
+          <label class="field"><span>${esc(t('node.noteBody'))}</span><textarea class="input" id="rb" rows="4"></textarea></label>`;
+        f.querySelector('#rt').value = n ? (n.data.title || '') : '';
+        f.querySelector('#rb').value = n ? (n.data.body || '') : '';
+      }
+    }
+
+    body.innerHTML = `
+      <div class="field"><span>${esc(t('node.type'))}</span>
+        <div class="nd-types">${NODE_TYPES.map((nt) => `<button type="button" class="nd-type${nt.id === curType ? ' on' : ''}" data-nt="${nt.id}" style="--nc:${resolveNodeColor(nt.defaultColor)}">${ic(nt.icon)}<span>${esc(t(`node.${nt.id}`))}</span></button>`).join('')}</div></div>
+      <div class="field"><span>${esc(t('common.color'))}</span>
+        <div class="color-dots">${NODE_COLORS.map((c) => `<button type="button" class="cdot${curColor === c.id ? ' on' : ''}" data-nc="${c.id}" style="background:${c.hex}"></button>`).join('')}</div></div>
+      <div id="rfBox"></div>`;
+    buildFields();
+
+    body.querySelectorAll('[data-nt]').forEach((b) => b.addEventListener('click', () => {
+      curType = b.dataset.nt;
+      if (!n) {
+        curColor = ntDef(curType).defaultColor || 'violet';
+        body.querySelectorAll('[data-nc]').forEach((x) => x.classList.toggle('on', x.dataset.nc === curColor));
+      }
+      body.querySelectorAll('[data-nt]').forEach((x) => x.classList.toggle('on', x === b));
+      buildFields();
+    }));
+    body.querySelectorAll('[data-nc]').forEach((b) => b.addEventListener('click', () => {
+      curColor = b.dataset.nc;
+      body.querySelectorAll('[data-nc]').forEach((x) => x.classList.toggle('on', x === b));
+    }));
+
     modal({
-      title: n ? t('cards.editCard') : t('map.addCard'),
-      icon: 'cards',
+      title: n ? t('map.editNode') : t('map.addNode'),
+      icon: ntDef(curType).icon,
+      wide: true,
       body,
-      onOpen: () => setTimeout(() => body.querySelector('#rf').focus(), 50),
+      onOpen: () => setTimeout(() => { const el0 = body.querySelector('#rfBox input, #rfBox textarea'); if (el0) el0.focus(); }, 50),
       actions: [
         { label: t('common.cancel'), kind: 'ghost' },
         { label: t('common.save'), kind: 'primary', submit: true, onClick: () => {
-          const front = body.querySelector('#rf').value.trim();
-          const back = body.querySelector('#rb').value.trim();
-          if (!front) { body.querySelector('#rf').focus(); return false; }
-          if (n) { const cur = room.get(n.id) || n; room.put('rnode', n.id, { ...cur.data, front, back }); return true; }
+          let payload;
+          if (curType === 'card') {
+            const front = body.querySelector('#rf').value.trim();
+            const back = body.querySelector('#rb').value.trim();
+            if (!front) { body.querySelector('#rf').focus(); return false; }
+            payload = { type: 'card', front, back, color: curColor || room.cfg.color || 'violet' };
+          } else if (curType === 'checklist') {
+            const title = body.querySelector('#rt').value.trim();
+            const lines = body.querySelector('#ri').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+            if (!title && !lines.length) { body.querySelector('#ri').focus(); return false; }
+            const old = new Map((n && Array.isArray(n.data.items) ? n.data.items : []).map((x) => [x.text, !!x.done]));
+            payload = { type: 'checklist', title, items: lines.map((text) => ({ text, done: old.get(text) || false })), color: curColor || 'emerald' };
+          } else if (curType === 'formula') {
+            const title = body.querySelector('#rt').value.trim();
+            const btxt = body.querySelector('#rb').value.trim();
+            const note = body.querySelector('#rn').value.trim();
+            if (!title && !btxt) { body.querySelector('#rb').focus(); return false; }
+            payload = { type: 'formula', title, body: btxt, note, color: curColor || 'cyan' };
+          } else if (curType === 'link') {
+            const title = body.querySelector('#rt').value.trim();
+            const url = body.querySelector('#ru').value.trim();
+            const btxt = body.querySelector('#rb').value.trim();
+            if (!title && !url) { body.querySelector('#ru').focus(); return false; }
+            payload = { type: 'link', title, url, body: btxt, color: curColor || 'blue' };
+          } else {
+            const title = body.querySelector('#rt').value.trim();
+            const btxt = body.querySelector('#rb').value.trim();
+            if (!title && !btxt) { body.querySelector('#rt').focus(); return false; }
+            payload = { type: curType, title, body: btxt, color: curColor || 'amber' };
+          }
+          if (n) { const cur = room.get(n.id) || n; room.put('rnode', n.id, { ...cur.data, ...payload }); return true; }
           const p = at || freeSpot();
-          room.put('rnode', null, { map: mapId, front, back, x: Math.round(p.x), y: Math.round(p.y), by: room.cfg.name, color: room.cfg.color || 0 });
+          room.put('rnode', null, { map: mapId, ...payload, x: Math.round(p.x), y: Math.round(p.y), by: room.cfg.name });
           return true;
         } },
       ],
@@ -190,10 +300,10 @@ export function mountRoomMap(host, room, mapId, opts = {}) {
   function freeSpot() {
     const r = canvas.getBoundingClientRect();
     const mid = toWorld(r.left + r.width / 2, r.top + r.height / 2);
-    const p = { x: mid.x - 110, y: mid.y - 45 };
+    const p = { x: mid.x - 115, y: mid.y - 48 };
     const list = nodes();
     for (let i = 0; i < 40; i++) {
-      if (!list.some((n) => Math.abs(n.data.x - p.x) < 200 && Math.abs(n.data.y - p.y) < 100)) break;
+      if (!list.some((n) => Math.abs(n.data.x - p.x) < 210 && Math.abs(n.data.y - p.y) < 110)) break;
       p.x += 40 * ((i % 4) + 1) * (i % 2 ? -1 : 1);
       p.y += 30 * (i % 3 === 0 ? 1 : -0.5);
     }
@@ -207,7 +317,8 @@ export function mountRoomMap(host, room, mapId, opts = {}) {
   }
 
   // ---- events ----
-  $('add').addEventListener('click', () => cardDialog(null));
+  $('add').addEventListener('click', () => nodeDialog(null, null, 'card'));
+  $('addNote').addEventListener('click', () => nodeDialog(null, null, 'note'));
   $('in').addEventListener('click', () => zoomAt(view.z * 1.2));
   $('out').addEventListener('click', () => zoomAt(view.z / 1.2));
   $('fit').addEventListener('click', fit);
@@ -222,18 +333,38 @@ export function mountRoomMap(host, room, mapId, opts = {}) {
   canvas.addEventListener('dblclick', (e) => {
     const under = document.elementFromPoint(e.clientX, e.clientY) || e.target;
     const nd = under.closest('.cm-node');
-    if (nd) { if (!under.closest('button')) flip(nd.dataset.node); return; }
+    if (nd) {
+      if (under.closest('button, a')) return;
+      const item = room.get(nd.dataset.node);
+      if (item && typeOf(item.data) === 'card') flip(nd.dataset.node);
+      else if (item) nodeDialog(item);
+      return;
+    }
     if (under.closest('.cm-label, .cm-pop, .cm-hit, .cm-port')) return;
     const p = toWorld(e.clientX, e.clientY);
-    cardDialog(null, { x: p.x - 110, y: p.y - 30 });
+    nodeDialog(null, { x: p.x - 115, y: p.y - 30 }, 'note');
   });
 
   canvas.addEventListener('click', (e) => {
+    const chk = e.target.closest('.cm-node [data-chk]');
+    if (chk) {
+      const id = chk.closest('.cm-node').dataset.node;
+      const item = room.get(id);
+      const idx = Number(chk.dataset.chk);
+      if (item && Array.isArray(item.data.items) && item.data.items[idx]) {
+        const items = item.data.items.map((x, k) => (k === idx ? { ...x, done: !x.done } : x));
+        room.put('rnode', id, { ...item.data, items });
+      }
+      return;
+    }
     const b = e.target.closest('.cm-node [data-a]');
     if (b) {
       const id = b.closest('.cm-node').dataset.node;
+      const item = room.get(id);
+      if (!item) return;
       if (b.dataset.a === 'flip') flip(id);
-      else if (b.dataset.a === 'edit') cardDialog(room.get(id));
+      else if (b.dataset.a === 'color') colorPop(item);
+      else if (b.dataset.a === 'edit') nodeDialog(item);
       else if (b.dataset.a === 'remove') removeNode(id);
       return;
     }
@@ -266,7 +397,7 @@ export function mountRoomMap(host, room, mapId, opts = {}) {
   }
 
   canvas.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || e.target.closest('button, .cm-pop, input')) return;
+    if (e.button !== 0 || e.target.closest('button, a, .cm-pop, input')) return;
     const port = e.target.closest('[data-port]');
     const nodeEl = e.target.closest('.cm-node');
     hidePop();
@@ -355,7 +486,7 @@ export function mountRoomMap(host, room, mapId, opts = {}) {
       }
       if (type !== 'items') return;
       if (detail && detail.item && detail.item.kind === 'rnode') live.delete(detail.item.id);
-      if (act) return; // redraw after the drag
+      if (act) return;
       if (detail && detail.item && !['rnode', 'rlink'].includes(detail.item.kind)) return;
       if (!host.querySelector('[data-r=pop]').hidden) { drawLinks(); return; }
       draw();

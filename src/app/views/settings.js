@@ -1,11 +1,39 @@
-// Settings: language, look & themes, widget, days & goal, alerts, system,
-// data and about.
+// Settings: language, look & themes (25 themes with category filter), widget,
+// days & goal, alerts, performance (Eco Mode + Rust engine), updates, data and about.
 import { t, ic, esc, FT, store, toast, router } from '../core.js';
 
 let el = null;
 let info = null;
+let themeCat = 'all'; // all | dark | vibrant | light
 
-const THEMES = ['violet', 'glass', 'ocean', 'aurora', 'midnight', 'sunset', 'forest', 'rose', 'neon', 'paper', 'sand', 'mono', 'clear'];
+const THEMES = [
+  { id: 'violet', cat: 'dark' },
+  { id: 'glass', cat: 'dark' },
+  { id: 'ocean', cat: 'dark' },
+  { id: 'aurora', cat: 'vibrant' },
+  { id: 'midnight', cat: 'dark' },
+  { id: 'dracula', cat: 'dark' },
+  { id: 'nord', cat: 'dark' },
+  { id: 'catppuccin', cat: 'dark' },
+  { id: 'emerald', cat: 'dark' },
+  { id: 'crimson', cat: 'dark' },
+  { id: 'amber', cat: 'dark' },
+  { id: 'espresso', cat: 'dark' },
+  { id: 'forest', cat: 'dark' },
+  { id: 'sunset', cat: 'vibrant' },
+  { id: 'rose', cat: 'vibrant' },
+  { id: 'neon', cat: 'vibrant' },
+  { id: 'cyberpunk', cat: 'vibrant' },
+  { id: 'clear', cat: 'vibrant' },
+  { id: 'paper', cat: 'light' },
+  { id: 'sand', cat: 'light' },
+  { id: 'mono', cat: 'light' },
+  { id: 'matcha', cat: 'light' },
+  { id: 'sakura', cat: 'light' },
+  { id: 'arctic', cat: 'light' },
+  { id: 'lavender', cat: 'light' },
+];
+
 const upd = (patch) => api.updateSettings(patch);
 
 function sw(id, on) {
@@ -25,6 +53,7 @@ function miniWidget(theme) {
 function render() {
   if (!el) return;
   const s = store.S.settings;
+  const shownThemes = themeCat === 'all' ? THEMES : THEMES.filter((x) => x.cat === themeCat);
   el.innerHTML = `
     <header class="page-head"><div><h1>${esc(t('nav.settings'))}</h1><p class="muted">${esc(t('set.sub'))}</p></div></header>
 
@@ -43,9 +72,25 @@ function render() {
     <section class="card">
       <div class="card-head"><h2>${ic('palette')}${esc(t('set.look'))}</h2>
         <div class="seg small">${[['dark', 'moon'], ['light', 'sun'], ['auto', 'monitor']].map(([k, icon]) => `<button class="seg-b${s.appearance === k ? ' on' : ''}" data-app="${k}">${ic(icon)}${esc(t(`app.${k}`))}</button>`).join('')}</div></div>
-      <p class="muted small">${esc(t('set.themeHint'))}</p>
-      <div class="theme-grid">${THEMES.map((th, i) => `<button class="theme-tile${s.theme === th ? ' on' : ''}" data-theme-pick="${th}" style="--d:${i * 25}ms">
-        ${miniWidget(th)}<span>${esc(t(`theme.${th}`))}${s.theme === th ? ic('check') : ''}</span></button>`).join('')}</div>
+      <div class="theme-bar">
+        <p class="muted small">${esc(t('set.themeHint'))}</p>
+        <div class="seg small">
+          ${['all', 'dark', 'vibrant', 'light'].map((c) => `<button class="seg-b${themeCat === c ? ' on' : ''}" data-tcat="${c}">${esc(t(`theme.cat.${c}`))}</button>`).join('')}
+        </div>
+      </div>
+      <div class="theme-grid">${shownThemes.map((th, i) => `<button class="theme-tile${s.theme === th.id ? ' on' : ''}" data-theme-pick="${th.id}" style="--d:${Math.min(i, 12) * 20}ms">
+        ${miniWidget(th.id)}<span>${esc(t(`theme.${th.id}`))}${s.theme === th.id ? ic('check') : ''}</span></button>`).join('')}</div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>${ic('cpu')}${esc(t('set.perf'))}</h2>
+        ${info && info.engine ? `<span class="badge good">${ic('bolt')}${esc(info.engine.backend)}</span>` : ''}</div>
+      ${row('bolt', t('set.eco'), t('set.ecoHint'), sw('eco', s.ecoMode !== false))}
+      ${row('rocket', t('set.autoUpd'), t('set.autoUpdHint'), sw('autoUpd', s.autoCheckUpdates !== false))}
+      <div class="set-row"><span class="set-ic">${ic('inbox')}</span>
+        <div class="set-text"><b>${esc(t('nav.inbox'))}</b><small class="muted">${esc(t('inbox.sub'))}</small></div>
+        <div class="set-ctl"><button class="btn sm" id="openInbox">${ic('inbox')}<span>${esc(t('nav.inbox'))}</span></button>
+          <button class="btn ghost sm" id="checkUpd">${ic('refresh')}<span>${esc(t('upd.check'))}</span></button></div></div>
     </section>
 
     <section class="card">
@@ -103,6 +148,7 @@ function bind() {
   const chk = (id, fn) => q(`#${id}`).addEventListener('change', (e) => fn(e.target.checked));
   click('[data-lang]', (b) => upd({ language: b.dataset.lang }));
   click('[data-app]', (b) => upd({ appearance: b.dataset.app }));
+  click('[data-tcat]', (b) => { themeCat = b.dataset.tcat; render(); });
   click('[data-theme-pick]', (b) => upd({ theme: b.dataset.themePick }));
   click('[data-layout]', (b) => upd({ layout: b.dataset.layout }));
   const range = (id, valId, fmt, key) => {
@@ -113,6 +159,8 @@ function bind() {
   range('opacity', 'opacityVal', FT.pct, 'opacity');
   range('scale', 'scaleVal', FT.pct, 'widgetScale');
   range('goal', 'goalVal', (v) => FT.fmtDur(v * FT.HOUR), 'dailyGoalHours');
+  chk('eco', (v) => upd({ ecoMode: v }));
+  chk('autoUpd', (v) => upd({ autoCheckUpdates: v }));
   chk('compact', (v) => upd({ compact: v }));
   chk('onTop', (v) => upd({ alwaysOnTop: v }));
   chk('autoHide', (v) => upd({ autoHideControls: v }));
@@ -125,6 +173,13 @@ function bind() {
   q('#weekStart').addEventListener('change', (e) => upd({ weekStartsOn: Number(e.target.value) }));
   q('#eye').addEventListener('change', (e) => upd({ eyeReminderMin: Number(e.target.value) }));
   q('#acctOpen').addEventListener('click', () => router.go('account'));
+  q('#openInbox').addEventListener('click', () => router.go('inbox'));
+  q('#checkUpd').addEventListener('click', async () => {
+    const res = await api.checkUpdates();
+    if (res && res.status === 'available') router.go('inbox');
+    else if (res && res.status === 'up-to-date') toast(t('upd.upToDate'), 'check');
+    else toast(t('upd.err'), 'warn');
+  });
   q('#showW').addEventListener('click', () => api.showWidget());
   q('#resetW').addEventListener('click', () => api.resetWidget());
   q('#csv').addEventListener('click', () => api.exportCSV());

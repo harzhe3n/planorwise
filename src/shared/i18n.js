@@ -302,6 +302,51 @@
     'keys.inApp': 'Keys inside the app', 'keys.r.nav': 'Switch section', 'keys.r.space': 'Start / pause the timer',
     'keys.r.esc': 'Close a dialog', 'keys.r.zoom': 'Zoom documents', 'keys.r.hl': 'Highlight the selected text',
     'keys.r.slides': 'Next / previous slide', 'keys.r.grade': 'Rate a flashcard', 'keys.r.save': 'Save notes now', 'keys.r.addCard': 'Save a card',
+
+    'common.reset': 'Reset',
+    'nav.inbox': 'Inbox',
+    'inbox.sub': 'New app updates, release notes and announcements.',
+    'inbox.unread': 'Unread', 'inbox.updates': 'Updates', 'inbox.markAll': 'Mark all read', 'inbox.markRead': 'Mark read',
+    'inbox.emptyTitle': 'Inbox is clear', 'inbox.emptyText': 'New updates and announcements will appear here automatically.',
+    'upd.availTitle': 'Planorwise {v} is available', 'upd.availBody': 'A new update is ready to download and install in one click.',
+    'upd.banner': 'New update v{v} is available!', 'upd.updateNow': 'Update now', 'upd.check': 'Check for updates',
+    'upd.checking': 'Checking…', 'upd.upToDate': 'Up to date', 'upd.upToDateTitle': 'You are on the latest version',
+    'upd.upToDateSub': 'Check anytime to see if a new Planorwise release has been published.',
+    'upd.lastChecked': 'Last checked: {d}', 'upd.downloading': 'Downloading update…', 'upd.verifying': 'Verifying with Rust engine…',
+    'upd.installing': 'Installing and restarting…', 'upd.err': 'Update check failed',
+
+    'set.perf': 'Performance & Updates', 'set.eco': 'Low-CPU Eco Mode',
+    'set.ecoHint': 'Pauses background animations and reduces GPU/CPU usage to near zero when idle.',
+    'set.autoUpd': 'Check for updates automatically', 'set.autoUpdHint': 'Show a banner and inbox message when a new update is published.',
+
+    'theme.cat.all': 'All', 'theme.cat.dark': 'Dark', 'theme.cat.vibrant': 'Vibrant', 'theme.cat.light': 'Light',
+    'theme.cyberpunk': 'Cyberpunk', 'theme.dracula': 'Dracula', 'theme.nord': 'Nord', 'theme.catppuccin': 'Catppuccin',
+    'theme.emerald': 'Emerald', 'theme.crimson': 'Crimson', 'theme.amber': 'Amber', 'theme.espresso': 'Espresso',
+    'theme.matcha': 'Matcha', 'theme.sakura': 'Sakura', 'theme.arctic': 'Arctic', 'theme.lavender': 'Lavender',
+
+    'map.addNode': 'Add node', 'map.editNode': 'Edit node',
+    'node.type': 'Node type', 'node.title': 'Title', 'node.noteBody': 'Content', 'node.bodyPh': 'Write your note, idea or details…',
+    'node.card': 'Q&A Card', 'node.note': 'Note', 'node.concept': 'Concept', 'node.formula': 'Formula / Code',
+    'node.checklist': 'Checklist', 'node.summary': 'Summary', 'node.question': 'Question', 'node.link': 'Reference Link',
+    'node.checklistPh': 'e.g. Chapter 3 tasks', 'node.itemsHint': 'Items (one per line)', 'node.itemsPh': 'Read section 1\nSolve exercises\nReview notes',
+    'node.formulaTitlePh': 'e.g. Newton’s Second Law', 'node.formula': 'Formula or code', 'node.explain': 'Explanation (optional)', 'node.explainPh': 'What each symbol means…',
+    'node.linkTitlePh': 'e.g. Lecture video / article', 'node.url': 'Link or reference',
+    'node.noteTitlePh': 'e.g. Key reminder', 'node.conceptTitlePh': 'e.g. Osmosis', 'node.summaryTitlePh': 'e.g. Chapter summary', 'node.questionTitlePh': 'e.g. Why does this happen?',
+
+    'color.amber': 'Amber', 'color.coral': 'Coral', 'color.cyan': 'Aqua', 'color.lime': 'Lime', 'color.gray': 'Slate',
+    'study.draw': 'Draw on PDF (pen, marker, shapes, eraser)', 'study.mouseReader': 'Mouse Reader (reading guide & read aloud)',
+    'draw.pen': 'Pen', 'draw.brush': 'Marker', 'draw.line': 'Line', 'draw.rect': 'Box', 'draw.eraser': 'Eraser',
+    'draw.redo': 'Redo', 'draw.clearPage': 'Clear page', 'draw.clearConfirm': 'Erase all drawings on this page?',
+    'mr.bar': 'Focus bar', 'mr.mask': 'Spotlight', 'mr.line': 'Underline', 'mr.readAloud': 'Click to speak',
+    'mr.speed': 'Reading speed', 'mr.stop': 'Stop speaking', 'mr.hint': 'Move mouse to guide reading',
+    'mr.ttsHint': 'Click any line of text on the page to hear it read aloud.',
+
+    'plan.overview': '{d}/{n} complete · {p} avg', 'plan.sort': 'Sort plans',
+    'plan.sortRecent': 'Recent', 'plan.sortProgress': 'Progress', 'plan.sortDeadline': 'Deadline',
+    'plan.filter.all': 'All', 'plan.filter.active': 'Active', 'plan.filter.done': 'Done', 'plan.filter.timed': 'Timed',
+    'plan.headerTip': 'Click to toggle all · double-click to rename', 'plan.settings': 'Plan settings',
+    'plan.brush': 'Paint mode', 'plan.brushDone': 'Done', 'plan.brushHalf': 'Half', 'plan.brushClear': 'Erase',
+    'plan.addRow': 'Row', 'plan.addCol': 'Column',
   };
 
   const ckb = {
@@ -598,6 +643,51 @@
     'keys.inApp': 'کلیلەکانی ناو بەرنامە', 'keys.r.nav': 'گۆڕینی بەش', 'keys.r.space': 'دەستپێکردن / وەستانی کاتژمێر',
     'keys.r.esc': 'داخستنی پەنجەرەی بچووک', 'keys.r.zoom': 'گەورەکردنی بەڵگەنامە', 'keys.r.hl': 'نیشانکردنی دەقی هەڵبژێردراو',
     'keys.r.slides': 'سلایدی دواتر / پێشوو', 'keys.r.grade': 'هەڵسەنگاندنی کارت', 'keys.r.save': 'ئێستا تێبینی پاشەکەوت بکە', 'keys.r.addCard': 'پاشەکەوتی کارت',
+
+    'common.reset': 'سفرکردنەوە',
+    'nav.inbox': 'سندوقی نامە',
+    'inbox.sub': 'نوێکردنەوە نوێیەکان، تێبینی وەشان و ئاگادارییەکان.',
+    'inbox.unread': 'نەخوێندراوە', 'inbox.updates': 'نوێکردنەوەکان', 'inbox.markAll': 'هەمووی وەک خوێندراوە', 'inbox.markRead': 'خوێندرایەوە',
+    'inbox.emptyTitle': 'سندوقی نامە بەتاڵە', 'inbox.emptyText': 'نوێکردنەوە و ئاگادارییە نوێیەکان خۆکارانە لێرە دەردەکەون.',
+    'upd.availTitle': 'وەشانی {v} ی Planorwise بەردەستە', 'upd.availBody': 'نوێکردنەوەیەکی نوێ ئامادەیە بۆ داگرتن و دامەزراندن بە یەک کرتە.',
+    'upd.banner': 'نوێکردنەوەی نوێ v{v} بەردەستە!', 'upd.updateNow': 'ئێستا نوێی بکەرەوە', 'upd.check': 'پشکنینی نوێکردنەوە',
+    'upd.checking': 'پشکنین…', 'upd.upToDate': 'نوێترینە', 'upd.upToDateTitle': 'تۆ لەسەر نوێترین وەشانیت',
+    'upd.upToDateSub': 'هەر کاتێک بتەوێت بپشکنە بۆ بینینی نوێکردنەوەی نوێ.',
+    'upd.lastChecked': 'دوا پشکنین: {d}', 'upd.downloading': 'داگرتنی نوێکردنەوە…', 'upd.verifying': 'دڵنیابوونەوە بە بزوێنەری Rust…',
+    'upd.installing': 'دامەزراندن و دەستپێکردنەوە…', 'upd.err': 'پشکنینی نوێکردنەوە سەرکەوتوو نەبوو',
+
+    'set.perf': 'خێرایی و نوێکردنەوە', 'set.eco': 'دۆخی کەم-CPU (ئیکۆ)',
+    'set.ecoHint': 'ئەنیمەیشنی پاشبنەما دەوەستێنێت و بەکارهێنانی CPU بۆ نزیک سفر کەم دەکاتەوە.',
+    'set.autoUpd': 'پشکنینی خۆکار بۆ نوێکردنەوە', 'set.autoUpdHint': 'ئاگاداری پیشان دەدات کاتێک نوێکردنەوەی نوێ بڵاودەکرێتەوە.',
+
+    'theme.cat.all': 'هەموو', 'theme.cat.dark': 'تاریک', 'theme.cat.vibrant': 'ڕەنگاوڕەنگ', 'theme.cat.light': 'ڕووناک',
+    'theme.cyberpunk': 'سایبەرپانک', 'theme.dracula': 'دراکۆلا', 'theme.nord': 'نۆرد', 'theme.catppuccin': 'کاپوچین',
+    'theme.emerald': 'زمڕوود', 'theme.crimson': 'سووری تۆخ', 'theme.amber': 'کەهرەبا', 'theme.espresso': 'ئیسپرێسۆ',
+    'theme.matcha': 'ماچا', 'theme.sakura': 'ساکورا', 'theme.arctic': 'بەستەڵەک', 'theme.lavender': 'لاڤەندەر',
+
+    'map.addNode': 'زیادکردنی گرێ', 'map.editNode': 'دەستکاری گرێ',
+    'node.type': 'جۆری گرێ', 'node.title': 'ناونیشان', 'node.noteBody': 'ناوەڕۆک', 'node.bodyPh': 'تێبینی، بیرۆکە یان وردەکاری بنووسە…',
+    'node.card': 'پرسیار و وەڵام', 'node.note': 'تێبینی', 'node.concept': 'چەمک', 'node.formula': 'یاسا / کۆد',
+    'node.checklist': 'لیستی پشکنین', 'node.summary': 'پوختە', 'node.question': 'پرسیار', 'node.link': 'بەستەر / سەرچاوە',
+    'node.checklistPh': 'بۆ نموونە: ئەرکەکانی بەشی ٣', 'node.itemsHint': 'بڕگەکان (هەر دێڕێک بڕگەیەک)', 'node.itemsPh': 'خوێندنەوەی بەشی ١\nشیکارکردنی ڕاهێنان\nپێداچوونەوە',
+    'node.formulaTitlePh': 'بۆ نموونە: یاسای دووەمی نیوتن', 'node.formula': 'یاسا یان کۆد', 'node.explain': 'ڕوونکردنەوە (بە ئارەزووی خۆت)', 'node.explainPh': 'مانای هێماکان…',
+    'node.linkTitlePh': 'بۆ نموونە: ڤیدیۆی وانە / بابەت', 'node.url': 'بەستەر یان سەرچاوە',
+    'node.noteTitlePh': 'بۆ نموونە: بیرخستنەوەی گرنگ', 'node.conceptTitlePh': 'بۆ نموونە: ئۆزمۆسیس', 'node.summaryTitlePh': 'بۆ نموونە: پوختەی بەش', 'node.questionTitlePh': 'بۆ نموونە: بۆچی ئەمە ڕوودەدات؟',
+
+    'color.amber': 'پرتەقاڵی', 'color.coral': 'مەرجانی', 'color.cyan': 'فیروزەیی', 'color.lime': 'سەوزی کاڵ', 'color.gray': 'خۆڵەمێشی',
+    'study.draw': 'وێنەکێشان لەسەر PDF (قەڵەم، نیشانکەر، شێوە، سڕەرەوە)', 'study.mouseReader': 'خوێنەری ماوس (ڕێبەری خوێندنەوە و خوێندنەوەی دەنگی)',
+    'draw.pen': 'قەڵەم', 'draw.brush': 'نیشانکەر', 'draw.line': 'هێڵ', 'draw.rect': 'چوارگۆشە', 'draw.eraser': 'سڕەرەوە',
+    'draw.redo': 'دووبارەکردنەوە', 'draw.clearPage': 'پاککردنەوەی لاپەڕە', 'draw.clearConfirm': 'هەموو وێنەکێشانەکانی ئەم لاپەڕەیە بسڕدرێنەوە؟',
+    'mr.bar': 'شریتی سەرنج', 'mr.mask': 'تیشکخستن', 'mr.line': 'هێڵی ژێرەوە', 'mr.readAloud': 'کرتە بۆ خوێندنەوە',
+    'mr.speed': 'خێرایی خوێندنەوە', 'mr.stop': 'وەستاندنی خوێندنەوە', 'mr.hint': 'ماوس بجووڵێنە بۆ ڕێنمایی خوێندنەوە',
+    'mr.ttsHint': 'کرتە لە هەر دێڕێکی دەق بکە بۆ بیستنی بە دەنگ.',
+
+    'plan.overview': '{d}/{n} تەواو · {p} تێکڕا', 'plan.sort': 'ڕیزکردنی پلانەکان',
+    'plan.sortRecent': 'نوێترین', 'plan.sortProgress': 'پێشکەوتن', 'plan.sortDeadline': 'دواوادە',
+    'plan.filter.all': 'هەموو', 'plan.filter.active': 'چالاک', 'plan.filter.done': 'تەواوبوو', 'plan.filter.timed': 'بە کات',
+    'plan.headerTip': 'کرتە بۆ گۆڕینی هەمووی · دوو کرتە بۆ ناوگۆڕین', 'plan.settings': 'ڕێکخستنی پلان',
+    'plan.brush': 'شێوازی بۆیاخکردن', 'plan.brushDone': 'تەواو', 'plan.brushHalf': 'نیوە', 'plan.brushClear': 'سڕینەوە',
+    'plan.addRow': 'ڕیز', 'plan.addCol': 'ستوون',
   };
 
   const DICT = { en, ckb };

@@ -27,6 +27,8 @@ let pillFlashText = '';
 let toastTimer = null;
 let dragging = false;
 let lastIcons = {};
+let tickTimer = null;
+let cachedToday = { day: -1, base: 0, segCount: -1 };
 
 paintIcons(document);
 
@@ -79,7 +81,9 @@ function apply(st) {
   stage.style.transform = s.widgetScale !== 1 ? `scale(${s.widgetScale})` : '';
   labels();
   digitsKey = '';
+  cachedToday.segCount = -1;
   render();
+  scheduleTick();
   if (!sheet.hidden) buildSheet();
   Ambient.update();
   fit();
@@ -149,13 +153,20 @@ function render() {
   $('taskDot').style.background = `var(--s${task ? task.color % 8 : 0})`;
   setText($('taskName'), v.task);
 
-  // today's goal
+  // today's goal (cached base sum so idle/active ticks cost near-zero CPU)
   const cal = FT.makeCal(s);
   const start = cal.dayStart(now);
-  const today = FT.sum(FT.collect(S, now), start, now + 1);
+  const segSig = (S.sessions ? S.sessions.length : 0) + (a ? a.segments.length : 0) * 1000;
+  if (cachedToday.day !== start || cachedToday.segCount !== segSig) {
+    const past = FT.sum(FT.collect({ ...S, active: a ? { ...a, cur: null } : null }, now), start, now + 1);
+    cachedToday = { day: start, base: past, segCount: segSig };
+  }
+  const curFocus = a && a.cur && a.cur.t === 'focus' ? Math.max(0, now - Math.max(a.cur.s, start)) : 0;
+  const today = cachedToday.base + curFocus;
   const goal = s.dailyGoalHours * FT.HOUR;
   const pctDone = Math.min(1, today / goal);
-  $('goalFill').style.width = `${(pctDone * 100).toFixed(1)}%`;
+  const pctStr = `${(pctDone * 100).toFixed(1)}%`;
+  if ($('goalFill').style.width !== pctStr) $('goalFill').style.width = pctStr;
   $('goal').classList.toggle('met', today >= goal);
   $('goal').title = t('w.today', { d: FT.fmtDur(today), g: FT.fmtDur(goal) });
 
@@ -196,7 +207,23 @@ function drawDigits(p, layout) {
   });
 }
 
-setInterval(render, 250);
+// Adaptive low-CPU timer: 0 CPU ticks when hidden or idle; 1s cadence when counting.
+function scheduleTick() {
+  clearTimeout(tickTimer);
+  if (document.hidden || !S) return;
+  const running = !!(S.active && S.active.cur);
+  const flashing = pillFlash > Date.now();
+  if (!running && !flashing) return;
+  const ms = flashing ? 300 : 1000 - (Date.now() % 1000) + 20;
+  tickTimer = setTimeout(() => {
+    if (!document.hidden) render();
+    scheduleTick();
+  }, Math.max(150, ms));
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && S) { render(); scheduleTick(); }
+  else clearTimeout(tickTimer);
+});
 
 /* ------------------------------------------------------------------ */
 /* Window size, drag, hover                                            */
@@ -324,6 +351,7 @@ function onEvent(ev) {
     pill.classList.add('done');
     Sound.chime('info');
     render();
+    scheduleTick();
   } else if (ev.type === 'saved') {
     showToast(t('w.saved', { d: FT.fmtDur(ev.focus) }), 'check');
   } else if (ev.type === 'chime') {

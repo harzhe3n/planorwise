@@ -104,6 +104,9 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && (url.pathname === '/api/health' || url.pathname === '/')) {
     return send(res, 200, { ok: true, app: 'planorwise-rooms', version: VERSION, needsKey: !acc && !!KEY, accounts: !!acc });
   }
+  if (req.method === 'GET' && url.pathname === '/api/updates') {
+    return send(res, 200, { latest: null, releases: [], announcements: [] });
+  }
   if (req.method === 'POST' && url.pathname === '/api/rooms') {
     if (!roomAllowed(bearer(req), req.headers['x-room-key'])) return send(res, 401, { error: acc ? 'pro' : 'key' });
     let body = '';

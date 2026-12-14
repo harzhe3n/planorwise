@@ -10,6 +10,7 @@ import rooms from './views/rooms.js';
 import tasks from './views/tasks.js';
 import stats from './views/stats.js';
 import shortcuts from './views/shortcuts.js';
+import inbox from './views/inbox.js';
 import settings from './views/settings.js';
 import account from './views/account.js';
 
@@ -23,6 +24,7 @@ const VIEWS = [
   ['tasks', 'tasks', tasks],
   ['stats', 'chart', stats],
   ['shortcuts', 'keyboard', shortcuts],
+  ['inbox', 'inbox', inbox],
   ['settings', 'sliders', settings],
 ];
 
@@ -34,10 +36,13 @@ const unlocked = () => !!(store.S && store.S.license && store.S.license.active);
 const viewRoot = document.getElementById('view');
 const nav = document.getElementById('nav');
 const sideTimer = document.getElementById('sideTimer');
+const updateBanner = document.getElementById('updateBanner');
 let cur = null;
 let pending = false;
 let lang = null;
 let wasLocked = false;
+let updState = null;
+let bannerDismissed = '';
 
 function applyLook(S) {
   const s = S.settings;
@@ -50,12 +55,13 @@ function applyLook(S) {
   html.classList.toggle('light', !dark);
   document.body.dataset.theme = s.theme;
   document.body.classList.toggle('locked', !unlocked());
+  document.body.classList.toggle('eco', s.ecoMode !== false);
   document.title = `Planorwise · ${t(`nav.${router.id || 'home'}`)}`;
 }
 
 function buildNav() {
-  nav.innerHTML = VIEWS.map(([id, icon], i) => `<button class="nav-item${id === router.id ? ' on' : ''}" data-go="${id}" title="${esc(`${t(`nav.${id}`)}  (Ctrl+${(i + 1) % 10})`)}">
-    ${ic(icon)}<span>${esc(t(`nav.${id}`))}</span>${id === 'cards' ? '<em class="nav-badge" data-badge="cards"></em>' : ''}</button>`).join('');
+  nav.innerHTML = VIEWS.map(([id, icon], i) => `<button class="nav-item${id === router.id ? ' on' : ''}" data-go="${id}" title="${esc(`${t(`nav.${id}`)}${i < 10 ? `  (Ctrl+${(i + 1) % 10})` : ''}`)}">
+    ${ic(icon)}<span>${esc(t(`nav.${id}`))}</span>${id === 'cards' ? '<em class="nav-badge" data-badge="cards"></em>' : id === 'inbox' ? '<em class="nav-badge hot" data-badge="inbox"></em>' : ''}</button>`).join('');
   document.querySelector('.brand').innerHTML = `${ICONS.logo('brand-logo')}${ICONS.wordmark}`;
   sideTimer.innerHTML = `<button class="st-play" data-r="play"></button>
     <button class="st-info" data-r="open"><span class="st-time" data-r="time">00:00</span><span class="st-task"><i class="dot"></i><span data-r="task"></span></span></button>`;
@@ -67,11 +73,48 @@ function buildNav() {
 
 function updateBadges() {
   const b = nav.querySelector('[data-badge=cards]');
-  if (!b || !store.S) return;
-  const now = Date.now();
-  const due = store.S.cards.filter((c) => (c.due || 0) <= now).length;
-  b.textContent = due > 99 ? '99+' : due || '';
-  b.hidden = !due;
+  if (b && store.S) {
+    const now = Date.now();
+    const due = store.S.cards.filter((c) => (c.due || 0) <= now).length;
+    b.textContent = due > 99 ? '99+' : due || '';
+    b.hidden = !due;
+  }
+  const ib = nav.querySelector('[data-badge=inbox]');
+  if (ib && store.S) {
+    const inboxData = store.S.inbox || { readIds: [], items: [] };
+    const read = new Set(inboxData.readIds || []);
+    let count = (inboxData.items || []).filter((it) => !read.has(it.id)).length;
+    if (updState && updState.status === 'available' && !count) count = 1;
+    ib.textContent = count > 99 ? '99+' : count || '';
+    ib.hidden = !count;
+  }
+}
+
+function renderUpdateBanner() {
+  if (!updateBanner) return;
+  const s = updState;
+  const show = s && (s.status === 'available' || s.status === 'downloading' || s.status === 'verifying' || s.status === 'installing')
+    && s.latest && bannerDismissed !== s.latest.version;
+  updateBanner.hidden = !show;
+  if (!show) return;
+  const busy = s.status === 'downloading' || s.status === 'verifying' || s.status === 'installing';
+  const label = s.status === 'downloading'
+    ? `${t('upd.downloading')} ${s.progress || 0}%`
+    : s.status === 'verifying' ? t('upd.verifying')
+      : s.status === 'installing' ? t('upd.installing')
+        : t('upd.banner', { v: s.latest.version });
+  updateBanner.innerHTML = `<span class="ub-ic">${ic('rocket')}</span>
+    <span class="ub-text"><b>${esc(label)}</b>${!busy && s.latest.title ? `<small>${esc(s.latest.title)}</small>` : ''}</span>
+    ${busy ? `<div class="ub-bar"><i style="width:${s.progress || 0}%"></i></div>`
+      : `<button class="btn primary sm" id="ubGo">${ic('download')}<span>${esc(t('upd.updateNow'))}</span></button>
+         <button class="btn ghost sm" id="ubOpen">${esc(t('nav.inbox'))}</button>
+         <button class="icon-btn sm" id="ubClose" title="${esc(t('common.close'))}">${ic('close')}</button>`}`;
+  const goBtn = updateBanner.querySelector('#ubGo');
+  if (goBtn) goBtn.addEventListener('click', () => api.installUpdate());
+  const openBtn = updateBanner.querySelector('#ubOpen');
+  if (openBtn) openBtn.addEventListener('click', () => go('inbox'));
+  const closeBtn = updateBanner.querySelector('#ubClose');
+  if (closeBtn) closeBtn.addEventListener('click', () => { bannerDismissed = s.latest.version; renderUpdateBanner(); });
 }
 
 function go(id, arg) {
@@ -156,11 +199,30 @@ function tickSide(now) {
   play.title = t(v.status === 'focus' ? 'act.break' : store.S.active ? 'act.resume' : 'act.start');
 }
 
-setInterval(() => {
-  const now = Date.now();
-  tickSide(now);
-  if (cur && cur.tick) cur.tick(now);
-}, 250);
+// Adaptive low-CPU ticker: sleeps when window is hidden or idle; only ticks
+// at 1s when timer/study is active (and 250ms only on the Timer view itself).
+let tickTimer = null;
+function scheduleTick() {
+  clearTimeout(tickTimer);
+  if (document.hidden) return;
+  const active = !!(store.S && store.S.active && store.S.active.cur);
+  const studying = router.id === 'study' && document.body.classList.contains('reading');
+  const ms = active && router.id === 'timer' ? 300 : (active || studying ? 1000 : 5000);
+  tickTimer = setTimeout(() => {
+    if (!document.hidden && store.S) {
+      const now = Date.now();
+      tickSide(now);
+      if (cur && cur.tick) cur.tick(now);
+    }
+    scheduleTick();
+  }, ms);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && store.S) { tickSide(Date.now()); scheduleTick(); }
+  else clearTimeout(tickTimer);
+});
+window.addEventListener('blur', () => document.body.classList.add('win-blur'));
+window.addEventListener('focus', () => { document.body.classList.remove('win-blur'); if (store.S) scheduleTick(); });
 
 nav.addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]');
@@ -189,11 +251,19 @@ api.onEvent((ev) => {
   else if (ev.type === 'timestamp' && document.hasFocus()) toast(t('w.marked', { t: FT.fmtShort(ev.focus) }), 'flag');
 });
 api.onNav((section) => { if (section) go(section); });
-api.onState(onState);
+api.onState((st) => { onState(st); scheduleTick(); });
+api.onUpdate((s) => {
+  updState = s;
+  updateBadges();
+  renderUpdateBanner();
+  if (inbox.onUpdate) inbox.onUpdate(s);
+});
 
 initTips();
+api.getUpdateState().then((s) => { updState = s; updateBadges(); renderUpdateBanner(); });
 api.getState().then((st) => {
   onState(st);
+  scheduleTick();
   const start = location.hash.slice(1);
   wasLocked = !unlocked();
   go(findView(start) ? start : 'home');

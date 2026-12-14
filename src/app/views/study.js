@@ -5,7 +5,8 @@ import { t, ic, esc, FT, store, modal, prompt, confirmBox, toast, emptyState, ui
 import { noteEditor } from './notes.js';
 
 const PDF_BASE = new URL('../../../node_modules/pdfjs-dist/', import.meta.url).href;
-const COLORS = ['yellow', 'green', 'blue', 'pink', 'purple'];
+const COLORS = ['yellow', 'amber', 'coral', 'pink', 'purple', 'blue', 'cyan', 'green', 'lime', 'gray'];
+const INK_COLORS = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#111827', '#ffffff'];
 const TYPE_ICON = { pdf: 'pdf', word: 'word', ppt: 'ppt', text: 'text' };
 
 let el = null;
@@ -359,10 +360,14 @@ async function openDoc(id) {
   if (!d) return;
   if (d.status !== 'ready') { toast(t('study.notReady'), 'info'); return; }
   closeReader(true);
+  const existingDraw = store.S.drawings && store.S.drawings.find((x) => x.id === id);
   R = {
     id, doc: d, kind: null, pdf: null, pages: [], zoom: d.zoom || 0, zoomNow: 1, fit: !d.zoom, page: d.page || 1,
     hlColor: 'yellow', marker: false, slides: d.type === 'ppt', panel: 'notes', notes: null,
     studyBase: d.studyMs || 0, studyAcc: 0, lastActive: Date.now(), io: null, ioFar: null, hlSig: '',
+    draw: { on: false, tool: 'pen', color: '#ef4444', width: 4, undo: [], redo: [], active: null },
+    drawings: existingDraw && existingDraw.pages ? JSON.parse(JSON.stringify(existingDraw.pages)) : {},
+    mr: { on: false, mode: 'bar', height: 54, tts: false, rate: 1, speaking: false, raf: 0, y: -200 },
   };
   shell();
   const data = await api.docData(id);
@@ -394,15 +399,64 @@ function shell() {
         <button class="icon-btn" data-r="fit" title="${esc(t('study.fit'))}">${ic('fit')}</button>
         ${d.type === 'ppt' || d.type === 'pdf' ? `<button class="icon-btn${R.slides ? ' on' : ''}" data-r="slides" title="${esc(t('study.slides'))}">${ic('window')}</button>` : ''}
         <i class="sep"></i>
-        <button class="icon-btn marker${R.marker ? ' on' : ''}" data-r="marker" title="${esc(t('study.marker'))}">${ic('highlighter')}<i class="mk-dot hc-${R.hlColor}"></i></button>
+        <div class="hl-tool-grp">
+          <button class="icon-btn marker${R.marker ? ' on' : ''}" data-r="marker" title="${esc(t('study.marker'))}">${ic('highlighter')}<i class="mk-dot hc-${R.hlColor}"></i></button>
+          <button class="icon-btn sm hl-caret" data-r="hlPick" title="${esc(t('common.color'))}">${ic('chevD')}</button>
+          <div class="hl-menu" data-r="hlMenu" hidden>
+            ${COLORS.map((c) => `<button class="hc-btn hc-${c}${R.hlColor === c ? ' on' : ''}" data-hlc="${c}" title="${esc(t(`color.${c}`))}"></button>`).join('')}
+          </div>
+        </div>
+        <button class="icon-btn${R.draw.on ? ' on' : ''}" data-r="drawBtn" title="${esc(t('study.draw'))}">${ic('pen')}</button>
+        <button class="icon-btn${R.mr.on ? ' on' : ''}" data-r="mrBtn" title="${esc(t('study.mouseReader'))}">${ic('ruler')}</button>
         <span class="grow"></span>
         <span class="r-study muted" data-r="studied" title="${esc(t('study.studiedTip'))}">${ic('clock')}<span></span></span>
         <button class="btn sm ghost done-btn" data-r="done">${ic('check')}<span></span></button>
         <button class="btn sm ghost" data-r="timer">${ic('play')}<span>${esc(t('study.withTimer'))}</span></button>
         <button class="icon-btn" data-r="panel" title="${esc(t('study.togglePanel'))}">${ic('sidebar')}</button>
       </div>
+      <div class="r-subbar draw-bar" data-r="drawBar" hidden>
+        <div class="seg small">
+          <button class="seg-b on" data-dt="pen" title="${esc(t('draw.pen'))}">${ic('pen')}<span>${esc(t('draw.pen'))}</span></button>
+          <button class="seg-b" data-dt="brush" title="${esc(t('draw.brush'))}">${ic('highlighter')}<span>${esc(t('draw.brush'))}</span></button>
+          <button class="seg-b" data-dt="line" title="${esc(t('draw.line'))}">${ic('line')}</button>
+          <button class="seg-b" data-dt="rect" title="${esc(t('draw.rect'))}">${ic('rect')}</button>
+          <button class="seg-b" data-dt="eraser" title="${esc(t('draw.eraser'))}">${ic('eraser')}<span>${esc(t('draw.eraser'))}</span></button>
+        </div>
+        <i class="sep"></i>
+        <div class="ink-dots">${INK_COLORS.map((c) => `<button class="ink-dot${R.draw.color === c ? ' on' : ''}" data-dc="${c}" style="background:${c}"></button>`).join('')}</div>
+        <i class="sep"></i>
+        <div class="ink-sizes">${[2, 4, 7, 14].map((w) => `<button class="ink-sz${R.draw.width === w ? ' on' : ''}" data-dw="${w}" title="${w}px"><i style="width:${Math.min(14, w + 2)}px;height:${Math.min(14, w + 2)}px"></i></button>`).join('')}</div>
+        <span class="grow"></span>
+        <button class="icon-btn sm" data-da="undo" title="${esc(t('common.undo'))} (Ctrl+Z)">${ic('undo')}</button>
+        <button class="icon-btn sm" data-da="redo" title="${esc(t('draw.redo'))} (Ctrl+Y)">${ic('redo')}</button>
+        <button class="btn ghost sm danger" data-da="clear" title="${esc(t('draw.clearPage'))}">${ic('trash')}<span>${esc(t('draw.clearPage'))}</span></button>
+      </div>
+      <div class="r-subbar mr-bar" data-r="mrBar" hidden>
+        <span class="eyebrow">${ic('ruler')}${esc(t('study.mouseReader'))}</span>
+        <div class="seg small">
+          <button class="seg-b on" data-mrm="bar">${esc(t('mr.bar'))}</button>
+          <button class="seg-b" data-mrm="mask">${esc(t('mr.mask'))}</button>
+          <button class="seg-b" data-mrm="line">${esc(t('mr.line'))}</button>
+          <button class="seg-b" data-mrm="off">${esc(t('common.off'))}</button>
+        </div>
+        <div class="seg small">
+          <button class="seg-b" data-mrh="34">S</button>
+          <button class="seg-b on" data-mrh="54">M</button>
+          <button class="seg-b" data-mrh="86">L</button>
+        </div>
+        <i class="sep"></i>
+        <button class="btn sm ghost" data-r="mrTts">${ic('speaker')}<span>${esc(t('mr.readAloud'))}</span></button>
+        <select class="input sm" data-r="mrRate" title="${esc(t('mr.speed'))}">
+          <option value="0.8">0.8×</option><option value="1" selected>1.0×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2.0×</option>
+        </select>
+        <button class="icon-btn sm" data-r="mrStop" title="${esc(t('mr.stop'))}" hidden>${ic('stop')}</button>
+        <span class="muted small" data-r="mrHint">${esc(t('mr.hint'))}</span>
+      </div>
       <div class="r-main">
-        <div class="viewer" tabindex="0"><div class="loading"><i class="spin"></i><span>${esc(t('study.loading'))}</span></div></div>
+        <div class="viewer-wrap">
+          <div class="viewer" tabindex="0"><div class="loading"><i class="spin"></i><span>${esc(t('study.loading'))}</span></div></div>
+          <div class="mr-overlay" data-r="mrOv" data-mode="bar" hidden><div class="mr-top"></div><div class="mr-band"></div><div class="mr-bot"></div></div>
+        </div>
         <aside class="r-panel">
           <div class="seg small"><button class="seg-b on" data-panel="notes">${ic('note')}${esc(t('study.notes'))}</button>
             <button class="seg-b" data-panel="hl">${ic('highlighter')}${esc(t('study.highlights'))}<span class="count" data-r="hlCount">0</span></button></div>
@@ -422,15 +476,30 @@ function shell() {
   r('marker').addEventListener('click', (e) => {
     if (e.target.closest('.mk-dot')) return;
     R.marker = !R.marker;
+    if (R.marker && R.draw.on) toggleDraw(false);
     r('marker').classList.toggle('on', R.marker);
     toast(t(R.marker ? 'study.markerOn' : 'study.markerOff'), 'highlighter');
   });
   r('marker').addEventListener('contextmenu', (e) => {
     e.preventDefault();
     const i = (COLORS.indexOf(R.hlColor) + 1) % COLORS.length;
-    R.hlColor = COLORS[i];
-    r('marker').querySelector('.mk-dot').className = `mk-dot hc-${R.hlColor}`;
+    setHlColor(COLORS[i]);
   });
+  r('hlPick').addEventListener('click', (e) => {
+    e.stopPropagation();
+    r('hlMenu').hidden = !r('hlMenu').hidden;
+  });
+  r('hlMenu').querySelectorAll('[data-hlc]').forEach((b) => b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setHlColor(b.dataset.hlc);
+    if (!R.marker) { R.marker = true; r('marker').classList.add('on'); }
+    if (R.draw.on) toggleDraw(false);
+    r('hlMenu').hidden = true;
+  }));
+  r('drawBtn').addEventListener('click', () => toggleDraw(!R.draw.on));
+  r('mrBtn').addEventListener('click', () => toggleMouseReader(!R.mr.on));
+  bindDrawBar();
+  bindMrBar();
   r('done').addEventListener('click', async () => {
     const d = store.S.docs.find((x) => x.id === R.id);
     if (!d) return;
@@ -454,7 +523,15 @@ function shell() {
   viewer.addEventListener('scroll', onScroll, { passive: true });
   viewer.addEventListener('wheel', onWheel, { passive: false });
   viewer.addEventListener('mouseup', onMouseUp);
-  viewer.addEventListener('mousedown', (e) => { if (!e.target.closest('.hl-pop')) hidePop(); });
+  viewer.addEventListener('mousedown', (e) => {
+    if (!e.target.closest('.hl-pop')) hidePop();
+    const hm = el.querySelector('[data-r=hlMenu]');
+    if (hm) hm.hidden = true;
+  });
+  viewer.addEventListener('mousemove', onViewerMouseMove, { passive: true });
+  viewer.addEventListener('mouseleave', onViewerMouseLeave);
+  viewer.addEventListener('click', onViewerClick);
+  viewer.addEventListener('pointerdown', onDrawDown);
 
   R.notes = noteEditor(r('notesHost'), R.id, {
     placeholder: t('study.notesPh'),
@@ -474,6 +551,9 @@ function showPanel(p) {
 function closeReader(silent) {
   if (!R) return;
   flushStudy();
+  saveDrawings.flush();
+  stopSpeech();
+  if (R.mr && R.mr.raf) cancelAnimationFrame(R.mr.raf);
   if (R.notes) R.notes.flush();
   if (R.io) R.io.disconnect();
   if (R.ioFar) R.ioFar.disconnect();
@@ -482,6 +562,14 @@ function closeReader(silent) {
   R = null;
   document.body.classList.remove('reading');
   if (!silent) hidePop();
+}
+
+function setHlColor(c) {
+  if (!R) return;
+  R.hlColor = c;
+  const dot = el && el.querySelector('.mk-dot');
+  if (dot) dot.className = `mk-dot hc-${c}`;
+  el && el.querySelectorAll('[data-hlc]').forEach((b) => b.classList.toggle('on', b.dataset.hlc === c));
 }
 
 /* ---------------- PDF ---------------- */
@@ -514,12 +602,12 @@ async function loadPdf(data) {
   R.base = { w: vp.width, h: vp.height };
   const viewer = el.querySelector('.viewer');
   viewer.innerHTML = '<div class="pages"></div>';
-  const box = viewer.firstChild;
+  const box = viewer.querySelector('.pages');
   for (let n = 1; n <= pdf.numPages; n++) {
     const div = document.createElement('div');
     div.className = 'pg';
     div.dataset.n = n;
-    div.innerHTML = '<div class="hl-layer"></div><div class="textLayer"></div><span class="pg-n"></span>';
+    div.innerHTML = '<div class="hl-layer"></div><div class="textLayer"></div><canvas class="draw-layer"></canvas><span class="pg-n"></span>';
     div.lastChild.textContent = n;
     box.append(div);
     R.pages.push({ n, div, w: 0, h: 0, rendered: false, rendering: null });
@@ -613,7 +701,7 @@ async function renderPage(p) {
     canvas.style.height = `${Math.floor(vp.height)}px`;
     await page.render({ canvas, viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined }).promise;
     if (R !== myR) return;
-    const old = p.div.querySelector('canvas');
+    const old = p.div.querySelector('canvas:not(.draw-layer)');
     if (old) old.remove();
     p.div.prepend(canvas);
     const tl = p.div.querySelector('.textLayer');
@@ -625,14 +713,17 @@ async function renderPage(p) {
     p.scale = s;
     p.div.classList.add('ready');
     drawHl(p.n);
+    renderDrawLayer(p.n);
   })().catch((e) => console.warn('page render failed', e)).finally(() => { p.rendering = null; });
   return p.rendering;
 }
 
 function unrenderPage(p) {
   if (!p || !p.rendered || p.rendering) return;
-  const c = p.div.querySelector('canvas');
+  const c = p.div.querySelector('canvas:not(.draw-layer)');
   if (c) { c.width = 0; c.height = 0; c.remove(); }
+  const dl = p.div.querySelector('.draw-layer');
+  if (dl) { dl.width = 0; dl.height = 0; }
   p.div.querySelector('.textLayer').replaceChildren();
   p.div.querySelector('.hl-layer').replaceChildren();
   p.div.classList.remove('ready');
@@ -648,6 +739,7 @@ function setZoom(z) {
       el.querySelector('.doc-paper').style.fontSize = `${(R.htmlZoom * 100).toFixed(0)}%`;
       el.querySelector('[data-r=zoomTxt]').textContent = `${Math.round(R.htmlZoom * 100)}%`;
       drawAllHl();
+      requestAnimationFrame(() => renderDrawLayer(0));
     }
     return;
   }
@@ -748,7 +840,7 @@ function toggleSlides() {
 function loadHtml(html) {
   const viewer = el.querySelector('.viewer');
   viewer.innerHTML = `${R.doc.simple ? `<div class="simple-note">${ic('info')}<span>${esc(t('study.simpleNote'))}</span></div>` : ''}
-    <div class="doc-paper${R.doc.type === 'ppt' ? ' deck' : ''}"><div class="hl-layer"></div><div class="doc-html"></div></div>`;
+    <div class="doc-paper${R.doc.type === 'ppt' ? ' deck' : ''}" data-n="0"><div class="hl-layer"></div><div class="doc-html"></div><canvas class="draw-layer"></canvas></div>`;
   // Content comes from our own converters (mammoth / slide text / escaped text).
   viewer.querySelector('.doc-html').innerHTML = html;
   viewer.querySelectorAll('.doc-html a').forEach((a) => a.setAttribute('target', '_blank'));
@@ -762,6 +854,7 @@ function loadHtml(html) {
   el.querySelector('.reader').classList.remove('slides');
   R.slides = false;
   drawAllHl();
+  requestAnimationFrame(() => renderDrawLayer(0));
 }
 
 /* ---------------- highlights ---------------- */
@@ -896,7 +989,7 @@ function drawAllHl() {
 }
 
 function onMouseUp(e) {
-  if (!R) return;
+  if (!R || R.draw.on) return;
   R.lastActive = Date.now();
   setTimeout(() => {
     const info = selectionInfo();
@@ -921,6 +1014,7 @@ function showPop(info, h, rect) {
   const pop = el.querySelector('[data-r=pop]');
   pop.innerHTML = `<div class="pop-colors">${COLORS.map((c) => `<button class="hc-btn hc-${c}${h && h.color === c ? ' on' : ''}" data-c="${c}" title="${esc(t(`color.${c}`))}"></button>`).join('')}</div>
     <i class="sep"></i>
+    <button class="icon-btn sm" data-p="speak" title="${esc(t('mr.readAloud'))}">${ic('speaker')}</button>
     <button class="icon-btn sm" data-p="note" title="${esc(t('study.addNote'))}">${ic('note')}</button>
     <button class="icon-btn sm" data-p="card" title="${esc(t('study.makeCard'))}">${ic('cards')}</button>
     <button class="icon-btn sm" data-p="quote" title="${esc(t('study.toNotes'))}">${ic('quote')}</button>
@@ -942,7 +1036,7 @@ function showPop(info, h, rect) {
   pop.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('mousedown', async (e) => {
     e.preventDefault();
     if (h) await api.upsert('highlights', { ...h, color: b.dataset.c });
-    else { R.hlColor = b.dataset.c; await addHighlight(info, b.dataset.c); }
+    else { setHlColor(b.dataset.c); await addHighlight(info, b.dataset.c); }
     hidePop();
   }));
   pop.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('mousedown', async (e) => {
@@ -950,6 +1044,7 @@ function showPop(info, h, rect) {
     const act = b.dataset.p;
     const text = h ? h.text : info.text;
     hidePop();
+    if (act === 'speak') { speakText(text); return; }
     if (act === 'copy') { navigator.clipboard.writeText(text); toast(t('study.copied'), 'copy'); return; }
     if (act === 'del') { await api.remove('highlights', h.id); toast(t('study.hlDeleted'), 'trash', { label: t('common.undo'), run: () => api.upsert('highlights', h) }); return; }
     const hh = await ensure();
@@ -1074,6 +1169,361 @@ async function jumpTo(h) {
   setTimeout(() => { if (R) R.flash = null; }, 1600);
 }
 
+/* ---------------- PDF Drawing ---------------- */
+
+const saveDrawings = debounce(() => {
+  if (!R) return;
+  api.upsert('drawings', { id: R.id, pages: R.drawings, updated: Date.now() });
+}, 500);
+
+function toggleDraw(on) {
+  if (!R) return;
+  R.draw.on = !!on;
+  if (R.draw.on) {
+    if (R.marker) { R.marker = false; el.querySelector('[data-r=marker]').classList.remove('on'); }
+    hidePop();
+    window.getSelection().removeAllRanges();
+  }
+  el.querySelector('.reader').classList.toggle('drawing', R.draw.on);
+  el.querySelector('[data-r=drawBtn]').classList.toggle('on', R.draw.on);
+  el.querySelector('[data-r=drawBar]').hidden = !R.draw.on;
+  if (R.draw.on) {
+    if (R.kind === 'html') renderDrawLayer(0);
+    else R.pages.filter((p) => p.rendered).forEach((p) => renderDrawLayer(p.n));
+  }
+}
+
+function bindDrawBar() {
+  const bar = el.querySelector('[data-r=drawBar]');
+  bar.querySelectorAll('[data-dt]').forEach((b) => b.addEventListener('click', () => {
+    R.draw.tool = b.dataset.dt;
+    bar.querySelectorAll('[data-dt]').forEach((x) => x.classList.toggle('on', x === b));
+    el.querySelector('.reader').dataset.dtool = R.draw.tool;
+  }));
+  bar.querySelectorAll('[data-dc]').forEach((b) => b.addEventListener('click', () => {
+    R.draw.color = b.dataset.dc;
+    if (R.draw.tool === 'eraser') {
+      R.draw.tool = 'pen';
+      bar.querySelectorAll('[data-dt]').forEach((x) => x.classList.toggle('on', x.dataset.dt === 'pen'));
+    }
+    bar.querySelectorAll('[data-dc]').forEach((x) => x.classList.toggle('on', x === b));
+  }));
+  bar.querySelectorAll('[data-dw]').forEach((b) => b.addEventListener('click', () => {
+    R.draw.width = Number(b.dataset.dw);
+    bar.querySelectorAll('[data-dw]').forEach((x) => x.classList.toggle('on', x === b));
+  }));
+  bar.querySelector('[data-da=undo]').addEventListener('click', undoDraw);
+  bar.querySelector('[data-da=redo]').addEventListener('click', redoDraw);
+  bar.querySelector('[data-da=clear]').addEventListener('click', async () => {
+    const pg = R.kind === 'html' ? 0 : R.page;
+    const list = R.drawings[pg] || [];
+    if (!list.length) return;
+    if (await confirmBox(t('draw.clearConfirm'), t('draw.clearPage'))) {
+      R.draw.undo.push({ pg, prev: list.slice() });
+      R.draw.redo = [];
+      R.drawings[pg] = [];
+      renderDrawLayer(pg);
+      saveDrawings();
+    }
+  });
+}
+
+function drawCanvasFor(page) {
+  if (!R) return null;
+  if (R.kind === 'html') return el.querySelector('.doc-paper .draw-layer');
+  const p = R.pages[page - 1];
+  return p && p.rendered ? p.div.querySelector('.draw-layer') : null;
+}
+
+function paintStroke(ctx, s, w, h) {
+  const pts = s.pts;
+  if (!pts || !pts.length) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = s.color || '#ef4444';
+  const baseW = (s.w || 4) * (w / 800);
+  if (s.tool === 'brush') {
+    ctx.globalAlpha = 0.34;
+    ctx.lineWidth = Math.max(6, baseW * 3.4);
+  } else {
+    ctx.globalAlpha = 0.95;
+    ctx.lineWidth = Math.max(1.2, baseW);
+  }
+  ctx.beginPath();
+  if (s.tool === 'rect' && pts.length >= 2) {
+    const [x0, y0] = pts[0];
+    const [x1, y1] = pts[pts.length - 1];
+    ctx.strokeRect(x0 * w, y0 * h, (x1 - x0) * w, (y1 - y0) * h);
+  } else if (s.tool === 'line' && pts.length >= 2) {
+    const [x0, y0] = pts[0];
+    const [x1, y1] = pts[pts.length - 1];
+    ctx.moveTo(x0 * w, y0 * h);
+    ctx.lineTo(x1 * w, y1 * h);
+    ctx.stroke();
+  } else if (pts.length === 1) {
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.arc(pts[0][0] * w, pts[0][1] * h, ctx.lineWidth / 2, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.moveTo(pts[0][0] * w, pts[0][1] * h);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mx = ((pts[i][0] + pts[i + 1][0]) / 2) * w;
+      const my = ((pts[i][1] + pts[i + 1][1]) / 2) * h;
+      ctx.quadraticCurveTo(pts[i][0] * w, pts[i][1] * h, mx, my);
+    }
+    const last = pts[pts.length - 1];
+    ctx.lineTo(last[0] * w, last[1] * h);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function renderDrawLayer(page, previewStroke) {
+  const cv = drawCanvasFor(page);
+  if (!cv) return;
+  const host = cv.parentElement;
+  const cw = host.clientWidth;
+  const ch = host.clientHeight;
+  if (!cw || !ch) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const pw = Math.floor(cw * dpr);
+  const ph = Math.floor(ch * dpr);
+  if (cv.width !== pw || cv.height !== ph) {
+    cv.width = pw;
+    cv.height = ph;
+    cv.style.width = `${cw}px`;
+    cv.style.height = `${ch}px`;
+  }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+  const list = R.drawings[page] || [];
+  for (const s of list) paintStroke(ctx, s, cw, ch);
+  if (previewStroke) paintStroke(ctx, previewStroke, cw, ch);
+}
+
+function eraseNear(page, nx, ny) {
+  const list = R.drawings[page] || [];
+  if (!list.length) return false;
+  const thresh = 0.018;
+  const t2 = thresh * thresh;
+  const kept = list.filter((s) => {
+    for (const p of s.pts || []) {
+      const dx = p[0] - nx;
+      const dy = p[1] - ny;
+      if (dx * dx + dy * dy <= t2) return false;
+    }
+    return true;
+  });
+  if (kept.length !== list.length) {
+    R.draw.undo.push({ pg: page, prev: list.slice() });
+    R.draw.redo = [];
+    R.drawings[page] = kept;
+    renderDrawLayer(page);
+    saveDrawings();
+    return true;
+  }
+  return false;
+}
+
+function onDrawDown(e) {
+  if (!R || !R.draw.on || e.button !== 0) return;
+  const cv = e.target.closest('.draw-layer');
+  if (!cv) return;
+  e.preventDefault();
+  const host = cv.parentElement;
+  const page = Number(host.dataset.n || 0);
+  const rect = cv.getBoundingClientRect();
+  const pt = (ev) => [
+    clamp((ev.clientX - rect.left) / rect.width, 0, 1),
+    clamp((ev.clientY - rect.top) / rect.height, 0, 1),
+  ];
+  const p0 = pt(e);
+  if (R.draw.tool === 'eraser') {
+    eraseNear(page, p0[0], p0[1]);
+    const mv = (ev) => { const p = pt(ev); eraseNear(page, p[0], p[1]); };
+    const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointermove', mv);
+    window.addEventListener('pointerup', up);
+    return;
+  }
+
+  const stroke = { id: uid('s'), tool: R.draw.tool, color: R.draw.color, w: R.draw.width, pts: [p0] };
+  let raf = 0;
+  const drawSoon = () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => { raf = 0; renderDrawLayer(page, stroke); });
+  };
+  drawSoon();
+
+  const mv = (ev) => {
+    const p = pt(ev);
+    const last = stroke.pts[stroke.pts.length - 1];
+    if (stroke.tool === 'line' || stroke.tool === 'rect') {
+      stroke.pts = [p0, p];
+      drawSoon();
+    } else if (Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.0025) {
+      stroke.pts.push(p);
+      drawSoon();
+    }
+  };
+  const up = async () => {
+    window.removeEventListener('pointermove', mv);
+    window.removeEventListener('pointerup', up);
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (!R) return;
+    const prev = (R.drawings[page] || []).slice();
+    R.draw.undo.push({ pg: page, prev });
+    if (R.draw.undo.length > 40) R.draw.undo.shift();
+    R.draw.redo = [];
+    if ((stroke.tool === 'pen' || stroke.tool === 'brush') && stroke.pts.length > 6 && api.simplifyStroke) {
+      try { stroke.pts = await api.simplifyStroke(stroke.pts, 0.0012); } catch (_) { /* keep raw */ }
+    }
+    if (!R) return;
+    if (!R.drawings[page]) R.drawings[page] = [];
+    R.drawings[page].push(stroke);
+    renderDrawLayer(page);
+    saveDrawings();
+  };
+  window.addEventListener('pointermove', mv);
+  window.addEventListener('pointerup', up);
+}
+
+function undoDraw() {
+  if (!R || !R.draw.undo.length) return;
+  const step = R.draw.undo.pop();
+  R.draw.redo.push({ pg: step.pg, prev: (R.drawings[step.pg] || []).slice() });
+  R.drawings[step.pg] = step.prev;
+  renderDrawLayer(step.pg);
+  saveDrawings();
+}
+
+function redoDraw() {
+  if (!R || !R.draw.redo.length) return;
+  const step = R.draw.redo.pop();
+  R.draw.undo.push({ pg: step.pg, prev: (R.drawings[step.pg] || []).slice() });
+  R.drawings[step.pg] = step.prev;
+  renderDrawLayer(step.pg);
+  saveDrawings();
+}
+
+/* ---------------- Mouse Reader (Reading Guide + Read Aloud) ---------------- */
+
+function mrOv() {
+  return el && el.querySelector('[data-r=mrOv]');
+}
+
+function toggleMouseReader(on) {
+  if (!R) return;
+  R.mr.on = !!on;
+  el.querySelector('[data-r=mrBtn]').classList.toggle('on', R.mr.on);
+  el.querySelector('[data-r=mrBar]').hidden = !R.mr.on;
+  const ov = mrOv();
+  if (ov) {
+    ov.hidden = !R.mr.on || R.mr.mode === 'off';
+    ov.dataset.mode = R.mr.mode;
+  }
+  if (!R.mr.on) stopSpeech();
+}
+
+function bindMrBar() {
+  const bar = el.querySelector('[data-r=mrBar]');
+  bar.querySelectorAll('[data-mrm]').forEach((b) => b.addEventListener('click', () => {
+    R.mr.mode = b.dataset.mrm;
+    bar.querySelectorAll('[data-mrm]').forEach((x) => x.classList.toggle('on', x === b));
+    const ov = mrOv();
+    if (ov) { ov.dataset.mode = R.mr.mode; ov.hidden = !R.mr.on || R.mr.mode === 'off'; }
+  }));
+  bar.querySelectorAll('[data-mrh]').forEach((b) => b.addEventListener('click', () => {
+    R.mr.height = Number(b.dataset.mrh);
+    bar.querySelectorAll('[data-mrh]').forEach((x) => x.classList.toggle('on', x === b));
+    applyMrPos();
+  }));
+  const ttsBtn = bar.querySelector('[data-r=mrTts]');
+  ttsBtn.addEventListener('click', () => {
+    R.mr.tts = !R.mr.tts;
+    ttsBtn.classList.toggle('on', R.mr.tts);
+    if (!R.mr.tts) stopSpeech();
+    else toast(t('mr.ttsHint'), 'speaker');
+  });
+  bar.querySelector('[data-r=mrRate]').addEventListener('change', (e) => { R.mr.rate = Number(e.target.value) || 1; });
+  bar.querySelector('[data-r=mrStop]').addEventListener('click', stopSpeech);
+}
+
+function applyMrPos() {
+  if (!R || !R.mr.on || R.mr.mode === 'off') return;
+  const ov = mrOv();
+  if (!ov) return;
+  const h = R.mr.height || 54;
+  const topH = Math.max(0, R.mr.y - h / 2);
+  ov.style.setProperty('--mr-y', `${topH}px`);
+  ov.style.setProperty('--mr-h', `${h}px`);
+}
+
+function onViewerMouseMove(e) {
+  if (!R || !R.mr.on || R.mr.mode === 'off') return;
+  const viewer = el.querySelector('.viewer');
+  const ov = mrOv();
+  if (ov && ov.classList.contains('idle')) ov.classList.remove('idle');
+  const rect = viewer.getBoundingClientRect();
+  R.mr.y = e.clientY - rect.top;
+  if (!R.mr.raf) {
+    R.mr.raf = requestAnimationFrame(() => {
+      if (R) R.mr.raf = 0;
+      applyMrPos();
+    });
+  }
+}
+
+function onViewerMouseLeave() {
+  if (!R || !R.mr.on) return;
+  const ov = mrOv();
+  if (ov) ov.classList.add('idle');
+}
+
+function onViewerClick(e) {
+  if (!R || !R.mr.on || !R.mr.tts || R.draw.on) return;
+  const sel = window.getSelection();
+  if (sel && !sel.isCollapsed) return;
+  const span = e.target.closest('.textLayer span, .doc-html p, .doc-html li, .doc-html h1, .doc-html h2, .doc-html h3, .doc-html td');
+  if (!span) return;
+  // Gather the full visual line in PDF textLayer so reading sounds natural
+  let text = '';
+  if (span.closest('.textLayer')) {
+    const sr = span.getBoundingClientRect();
+    const all = [...span.closest('.textLayer').querySelectorAll('span')];
+    const line = all.filter((s) => Math.abs(s.getBoundingClientRect().top - sr.top) < Math.max(10, sr.height * 0.65));
+    text = line.map((s) => s.textContent).join(' ').replace(/\s+/g, ' ').trim();
+  } else {
+    text = (span.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+  if (text) speakText(text);
+}
+
+function speakText(text) {
+  if (!('speechSynthesis' in window) || !text) return;
+  stopSpeech();
+  const u = new SpeechSynthesisUtterance(text.slice(0, 2000));
+  u.rate = (R && R.mr && R.mr.rate) || 1;
+  const stopBtn = el && el.querySelector('[data-r=mrStop]');
+  if (stopBtn) stopBtn.hidden = false;
+  if (R) R.mr.speaking = true;
+  u.onend = u.onerror = () => {
+    if (R) R.mr.speaking = false;
+    const sb = el && el.querySelector('[data-r=mrStop]');
+    if (sb) sb.hidden = true;
+  };
+  window.speechSynthesis.speak(u);
+}
+
+function stopSpeech() {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  if (R) R.mr.speaking = false;
+  const sb = el && el.querySelector('[data-r=mrStop]');
+  if (sb) sb.hidden = true;
+}
+
 /* ---------------- study time ---------------- */
 
 function studyTick(now) {
@@ -1118,7 +1568,9 @@ function render() {
 
 function onKey(e) {
   if (!R || isEditing() || document.querySelector('.modal-wrap')) return;
-  if (e.key === 'Escape') { hidePop(); return; }
+  if (e.key === 'Escape') { hidePop(); stopSpeech(); return; }
+  if (R.draw.on && e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redoDraw(); else undoDraw(); return; }
+  if (R.draw.on && e.ctrlKey && e.key.toLowerCase() === 'y') { e.preventDefault(); redoDraw(); return; }
   if (e.ctrlKey && (e.key === '=' || e.key === '+')) { e.preventDefault(); setZoom((R.zoomNow || 1) * 1.15); }
   else if (e.ctrlKey && e.key === '-') { e.preventDefault(); setZoom((R.zoomNow || 1) / 1.15); }
   else if (e.ctrlKey && e.key === '0') { e.preventDefault(); R.fit = true; relayout(); }

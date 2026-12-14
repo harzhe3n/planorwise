@@ -360,12 +360,18 @@ async function importMap() {
   const map = await room.put('rmap', uid('rm'), { name: m.name });
   const ids = new Map();
   for (const n of m.nodes) {
-    const c = S.cards.find((x) => x.id === n.cardId);
-    if (!c) continue;
-    const deck = S.decks.find((d) => d.id === c.deckId);
+    const ntype = n.type || 'card';
     const id = uid('rn');
-    ids.set(n.id, id);
-    room.put('rnode', id, { map: map.id, front: c.front, back: c.back, x: n.x, y: n.y, by: cfg().name, color: deck ? deck.color || 0 : cfg().color });
+    if (ntype === 'card') {
+      const c = S.cards.find((x) => x.id === n.cardId);
+      if (!c) continue;
+      const deck = S.decks.find((d) => d.id === c.deckId);
+      ids.set(n.id, id);
+      room.put('rnode', id, { map: map.id, type: 'card', front: c.front, back: c.back, x: n.x, y: n.y, by: cfg().name, color: n.color || (deck ? deck.color || 0 : cfg().color) });
+    } else {
+      ids.set(n.id, id);
+      room.put('rnode', id, { map: map.id, type: ntype, title: n.title || '', body: n.body || '', note: n.note || '', items: n.items || [], url: n.url || '', x: n.x, y: n.y, by: cfg().name, color: n.color || 'amber' });
+    }
   }
   for (const l of m.links) if (ids.has(l.a) && ids.has(l.b)) room.put('rlink', uid('rl'), { map: map.id, a: ids.get(l.a), b: ids.get(l.b), label: l.label || '' });
   selMap = map.id;
@@ -378,18 +384,30 @@ async function saveMapToMine(nodes, links) {
   if (!nodes.length) { toast(t('map.emptyTitle'), 'info'); return; }
   const m = room.get(selMap);
   const name = m ? m.data.name : t('map.tab');
+  const cardNodes = nodes.filter((n) => !n.data.type || n.data.type === 'card');
   const deckId = uid('k');
-  await api.upsert('decks', { id: deckId, name, color: (store.S.decks.length) % 8, created: Date.now() });
   const now = Date.now();
-  const cards = nodes.map((n, i) => ({ id: `${uid('c')}${i}`, deckId, front: n.data.front, back: n.data.back || '', box: 0, due: 0, right: 0, wrong: 0, created: now + i }));
-  await api.upsertMany('cards', cards);
+  const cardMap = new Map();
+  if (cardNodes.length) {
+    await api.upsert('decks', { id: deckId, name, color: (store.S.decks.length) % 8, created: now });
+    const cards = cardNodes.map((n, i) => {
+      const cid = `${uid('c')}${i}`;
+      cardMap.set(n.id, cid);
+      return { id: cid, deckId, front: n.data.front, back: n.data.back || '', box: 0, due: 0, right: 0, wrong: 0, created: now + i };
+    });
+    await api.upsertMany('cards', cards);
+  }
   const nid = new Map(nodes.map((n, i) => [n.id, `n${i}${uid('')}`]));
   await api.upsert('maps', {
     id: uid('m'), name, created: now, updated: now, view: { x: 80, y: 60, z: 1 },
-    nodes: nodes.map((n, i) => ({ id: nid.get(n.id), cardId: cards[i].id, x: n.data.x, y: n.data.y, flipped: false })),
+    nodes: nodes.map((n) => {
+      const ntype = n.data.type || 'card';
+      if (ntype === 'card') return { id: nid.get(n.id), type: 'card', cardId: cardMap.get(n.id), color: n.data.color || '', x: n.data.x, y: n.data.y, flipped: false };
+      return { id: nid.get(n.id), type: ntype, title: n.data.title || '', body: n.data.body || '', note: n.data.note || '', items: n.data.items || [], url: n.data.url || '', color: n.data.color || 'amber', x: n.data.x, y: n.data.y };
+    }),
     links: links.map((l) => ({ id: uid('l'), a: nid.get(l.data.a), b: nid.get(l.data.b), label: l.data.label || '' })),
   });
-  toast(t('room.savedMine', { n: cards.length, name }), 'check');
+  toast(t('room.savedMine', { n: nodes.length, name }), 'check');
 }
 
 /* ---------------- notes ---------------- */

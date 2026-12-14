@@ -9,8 +9,9 @@ const fs = require('fs');
 const os = require('os');
 const crypto = require('crypto');
 const { pathToFileURL } = require('url');
-const { execFile } = require('child_process');
+const { execFile, spawn } = require('child_process');
 const I18N = require('./src/shared/i18n.js');
+const rustEngine = require('./rust-bridge.js');
 
 const t = (k, v) => I18N.t(k, v);
 
@@ -29,10 +30,13 @@ const ICON = path.join(ASSETS, 'icon.ico');
 const APP_URL = 'app://bundle/src/app/index.html';
 const WIDGET_URL = 'app://bundle/src/widget.html';
 
-const THEME_IDS = ['violet', 'glass', 'ocean', 'aurora', 'midnight', 'sunset', 'forest', 'rose', 'neon', 'paper', 'sand', 'mono', 'clear'];
+const THEME_IDS = [
+  'violet', 'glass', 'ocean', 'aurora', 'midnight', 'sunset', 'forest', 'rose', 'neon', 'paper', 'sand', 'mono', 'clear',
+  'cyberpunk', 'dracula', 'nord', 'catppuccin', 'emerald', 'crimson', 'amber', 'espresso', 'matcha', 'sakura', 'arctic', 'lavender',
+];
 const MODES = ['stopwatch', 'countdown', 'pomodoro'];
 const HOTKEY_ACTIONS = ['toggle', 'timestamp', 'widget', 'app', 'end'];
-const COLLECTIONS = ['plans', 'decks', 'cards', 'maps', 'subjects', 'docs', 'highlights', 'notebook', 'launchers'];
+const COLLECTIONS = ['plans', 'decks', 'cards', 'maps', 'subjects', 'docs', 'highlights', 'drawings', 'notebook', 'launchers'];
 
 const DEFAULT_SETTINGS = {
   language: 'en',
@@ -60,6 +64,8 @@ const DEFAULT_SETTINGS = {
   compact: false,
   clickThrough: false,
   openAtLogin: false,
+  ecoMode: true,
+  autoCheckUpdates: true,
   hotkeys: { toggle: 'Ctrl+Alt+Space', timestamp: 'Ctrl+Alt+T', widget: 'Ctrl+Alt+W', app: 'Ctrl+Alt+O', end: 'Ctrl+Alt+E' },
   lastTask: '',
   nextSessionName: '',
@@ -87,11 +93,12 @@ if (!gotLock) {
   app.on('second-instance', () => { showWidget(); openApp(); });
   app.whenReady().then(init);
   app.on('before-quit', onBeforeQuit);
-  app.on('will-quit', () => globalShortcut.unregisterAll());
+  app.on('will-quit', () => { globalShortcut.unregisterAll(); rustEngine.stop(); });
   app.on('window-all-closed', () => { /* keep running in the tray */ });
 }
 
 function init() {
+  rustEngine.start();
   registerProtocol();
   load();
   I18N.setLang(state.settings.language);
@@ -106,6 +113,10 @@ function init() {
   setInterval(tick, 1000);
   refreshAccount();
   setInterval(refreshAccount, 3 * HOUR);
+  if (state.settings.autoCheckUpdates) {
+    setTimeout(() => checkForUpdates(false), 6000);
+    setInterval(() => { if (state.settings.autoCheckUpdates) checkForUpdates(false); }, 4 * HOUR);
+  }
 }
 
 function registerProtocol() {
@@ -206,6 +217,10 @@ function fromRaw(raw) {
     widget: raw.widget || null,
     heartbeat: Number(raw.heartbeat) || 0,
     account: isPlainObject(raw.account) ? raw.account : {},
+    inbox: isPlainObject(raw.inbox) ? {
+      readIds: Array.isArray(raw.inbox.readIds) ? raw.inbox.readIds.slice(0, 200) : [],
+      items: Array.isArray(raw.inbox.items) ? raw.inbox.items.slice(0, 60) : [],
+    } : { readIds: [], items: [] },
   };
   for (const c of COLLECTIONS) st[c] = Array.isArray(raw[c]) ? raw[c].filter((x) => x && typeof x.id === 'string') : [];
   if (st.active && !st.active.mode) st.active.mode = st.active.pomo ? 'pomodoro' : 'stopwatch';
@@ -240,7 +255,17 @@ function saveNow() {
 }
 
 function save() {
-  if (!saveTimer) saveTimer = setTimeout(saveNow, 400);
+  if (!saveTimer) {
+    saveTimer = setTimeout(() => {
+      saveTimer = null;
+      const file = dataFile();
+      const payload = JSON.stringify(state);
+      rustEngine.atomicWrite(file, payload).catch((e) => {
+        console.error('Rust save fallback:', e && e.message);
+        saveNow();
+      });
+    }, 450);
+  }
 }
 
 function commit() {
@@ -327,7 +352,7 @@ function sanitizeSettings(s) {
   s.eyeReminderMin = Math.round(num(s.eyeReminderMin, 0, 180, 0));
   s.opacity = num(s.opacity, 0, 1, d.opacity);
   s.widgetScale = num(s.widgetScale, 0.6, 1.8, 1);
-  for (const k of ['sound', 'notifications', 'clock24', 'autoHideControls', 'alwaysOnTop', 'compact', 'clickThrough', 'openAtLogin', 'trayHintShown']) {
+  for (const k of ['sound', 'notifications', 'clock24', 'autoHideControls', 'alwaysOnTop', 'compact', 'clickThrough', 'openAtLogin', 'trayHintShown', 'ecoMode', 'autoCheckUpdates']) {
     s[k] = !!s[k];
   }
   const hk = {};
@@ -863,6 +888,7 @@ function removeItem(coll, id) {
   if (coll === 'subjects') for (const d of state.docs) if (d.subjectId === id) d.subjectId = null;
   if (coll === 'docs') {
     state.highlights = state.highlights.filter((h) => h.docId !== id);
+    state.drawings = state.drawings.filter((d) => d.id !== id);
     delete state.notes[id];
     for (const ext of ['.pdf', '.html']) {
       try { fs.unlinkSync(path.join(libDir(), id + ext)); } catch (_) { /* not there */ }
@@ -1566,11 +1592,230 @@ async function accountAction(kind, p = {}) {
   return { error: 'other' };
 }
 
+/* ------------------------------------------------------------------ */
+/* In-app Auto-Updater & Update Inbox                                  */
+/* ------------------------------------------------------------------ */
+
+let updateState = {
+  status: 'idle', // idle | checking | available | downloading | verifying | installing | up-to-date | error
+  currentVersion: PKG.version || '2.2.0',
+  latest: null, // { id, version, title, notes, url, sha256, mandatory, publishedAt }
+  progress: 0,
+  downloadedBytes: 0,
+  totalBytes: 0,
+  error: '',
+  lastChecked: 0,
+};
+let updateBusy = false;
+
+function parseVer(v) {
+  return String(v || '0.0.0').replace(/^v/i, '').split(/[-+]/)[0].split('.').map((n) => Number(n) || 0);
+}
+
+function isNewerVer(remote, local) {
+  const a = parseVer(remote);
+  const b = parseVer(local);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i] || 0;
+    const y = b[i] || 0;
+    if (x !== y) return x > y;
+  }
+  return false;
+}
+
+function emitUpdate() {
+  updateState.currentVersion = app.getVersion();
+  broadcast('update:state', { ...updateState });
+}
+
+function mergeInbox(releases = [], announcements = []) {
+  if (!state.inbox) state.inbox = { readIds: [], items: [] };
+  const map = new Map();
+  for (const it of state.inbox.items || []) if (it && it.id) map.set(it.id, it);
+  for (const r of releases) {
+    if (!r || !r.version) continue;
+    const id = r.id || `rel_${r.version}`;
+    map.set(id, {
+      id,
+      kind: 'update',
+      version: r.version,
+      title: r.title || `Planorwise ${r.version}`,
+      body: r.notes || '',
+      url: r.url || '',
+      sha256: r.sha256 || '',
+      mandatory: !!r.mandatory,
+      created: r.publishedAt || Date.now(),
+    });
+  }
+  for (const a of announcements) {
+    if (!a || !a.id) continue;
+    map.set(a.id, {
+      id: a.id,
+      kind: a.kind || 'news',
+      title: a.title || '',
+      body: a.body || '',
+      created: a.created || Date.now(),
+    });
+  }
+  state.inbox.items = [...map.values()].sort((a, b) => (b.created || 0) - (a.created || 0)).slice(0, 60);
+}
+
+async function checkForUpdates(manual = false) {
+  if (updateBusy) return updateState;
+  const a = acct();
+  const base = (PKG.planorwise && PKG.planorwise.updateUrl) || (a.server ? `${a.server.replace(/\/+$/, '')}/api/updates` : '');
+  if (!/^https?:\/\//i.test(base)) {
+    updateState.status = manual ? 'error' : 'idle';
+    updateState.error = manual ? 'noserver' : '';
+    emitUpdate();
+    return updateState;
+  }
+  updateBusy = true;
+  updateState.status = 'checking';
+  updateState.error = '';
+  emitUpdate();
+
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const r = await net.fetch(base, { headers: { 'x-app-version': app.getVersion() }, signal: ctl.signal });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const j = await r.json();
+    const releases = Array.isArray(j.releases) ? j.releases : (j.latest ? [j.latest] : []);
+    const announcements = Array.isArray(j.announcements) ? j.announcements : [];
+    const latest = j.latest || releases[0] || null;
+    const prevVer = updateState.latest && updateState.latest.version;
+    updateState.lastChecked = Date.now();
+    mergeInbox(releases, announcements);
+
+    if (latest && latest.version && isNewerVer(latest.version, app.getVersion())) {
+      updateState.latest = latest;
+      updateState.status = 'available';
+      if (prevVer !== latest.version) {
+        notify(t('upd.availTitle', { v: latest.version }), latest.title || t('upd.availBody'), 'info');
+      }
+    } else {
+      updateState.latest = latest;
+      updateState.status = 'up-to-date';
+    }
+    commit();
+    emitUpdate();
+  } catch (e) {
+    updateState.status = manual ? 'error' : (updateState.latest && isNewerVer(updateState.latest.version, app.getVersion()) ? 'available' : 'idle');
+    updateState.error = manual ? String(e.message || 'network') : '';
+    emitUpdate();
+  } finally {
+    clearTimeout(timer);
+    updateBusy = false;
+  }
+  return updateState;
+}
+
+async function downloadAndInstallUpdate() {
+  if (updateBusy) return { ok: false, error: 'busy' };
+  const rel = updateState.latest;
+  if (!rel || !rel.url || !/^https?:\/\//i.test(rel.url)) return { ok: false, error: 'nourl' };
+  updateBusy = true;
+  updateState.status = 'downloading';
+  updateState.progress = 0;
+  updateState.downloadedBytes = 0;
+  updateState.totalBytes = 0;
+  updateState.error = '';
+  emitUpdate();
+
+  const safeVer = String(rel.version || 'latest').replace(/[^0-9A-Za-z._-]/g, '');
+  const isPortable = /portable/i.test(rel.url);
+  const dest = path.join(os.tmpdir(), `Planorwise-Update-${safeVer}.exe`);
+  try {
+    const r = await net.fetch(rel.url);
+    if (!r.ok || !r.body) throw new Error(`HTTP ${r.status}`);
+    const total = Number(r.headers.get('content-length')) || 0;
+    updateState.totalBytes = total;
+    const ws = fs.createWriteStream(dest);
+    const reader = r.body.getReader();
+    let got = 0;
+    let lastEmit = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      ws.write(Buffer.from(value));
+      got += value.byteLength;
+      updateState.downloadedBytes = got;
+      updateState.progress = total > 0 ? Math.min(99, Math.round((got / total) * 100)) : 50;
+      const now = Date.now();
+      if (now - lastEmit > 120) {
+        lastEmit = now;
+        emitUpdate();
+      }
+    }
+    await new Promise((res, rej) => { ws.end(() => res()); ws.on('error', rej); });
+    updateState.progress = 100;
+
+    // Verify integrity via our compiled Rust native engine (pw-engine.exe)
+    if (rel.sha256 && /^[a-f0-9]{64}$/i.test(rel.sha256)) {
+      updateState.status = 'verifying';
+      emitUpdate();
+      const actual = await rustEngine.sha256(dest);
+      if (actual.toLowerCase() !== rel.sha256.toLowerCase()) {
+        try { fs.unlinkSync(dest); } catch (_) { /* ignore */ }
+        throw new Error('checksum');
+      }
+    }
+
+    updateState.status = 'installing';
+    emitUpdate();
+    saveNow();
+
+    if (process.platform === 'win32') {
+      if (isPortable) {
+        spawn(dest, [], { detached: true, stdio: 'ignore' }).unref();
+      } else {
+        // Silent NSIS upgrade + automatic relaunch of the updated app
+        const exe = process.execPath;
+        const bat = path.join(os.tmpdir(), `pw-apply-${Date.now()}.cmd`);
+        const script = `@echo off\r\ntimeout /t 1 /nobreak >nul\r\nstart "" /wait "${dest}" /S\r\nif exist "${exe}" start "" "${exe}"\r\ndel "%~f0"\r\n`;
+        fs.writeFileSync(bat, script, 'utf8');
+        spawn('cmd.exe', ['/c', bat], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+      }
+    } else {
+      shell.openPath(dest);
+    }
+    quitting = true;
+    setTimeout(() => app.quit(), 400);
+    return { ok: true };
+  } catch (e) {
+    updateState.status = 'error';
+    updateState.error = String(e.message || 'download');
+    emitUpdate();
+    return { ok: false, error: updateState.error };
+  } finally {
+    updateBusy = false;
+  }
+}
+
 function registerIpc() {
   ipcMain.handle('account', (_e, kind, p) => accountAction(String(kind), p || {}));
   ipcMain.handle('account:token', () => (licenseInfo().active ? getToken() : ''));
   ipcMain.handle('state:get', (e) => stateFor(e.sender));
-  ipcMain.handle('app:info', () => ({ version: app.getVersion(), data: app.getPath('userData') }));
+  ipcMain.handle('app:info', () => ({ version: app.getVersion(), data: app.getPath('userData'), engine: rustEngine.info() }));
+  ipcMain.handle('updates:get', () => ({ ...updateState, currentVersion: app.getVersion() }));
+  ipcMain.handle('updates:check', () => checkForUpdates(true));
+  ipcMain.handle('updates:install', () => downloadAndInstallUpdate());
+  ipcMain.handle('inbox:read', (_e, id) => {
+    if (!state.inbox) state.inbox = { readIds: [], items: [] };
+    if (id && !state.inbox.readIds.includes(id)) {
+      state.inbox.readIds.push(String(id));
+      commit();
+    }
+  });
+  ipcMain.handle('inbox:readAll', () => {
+    if (!state.inbox) state.inbox = { readIds: [], items: [] };
+    const set = new Set(state.inbox.readIds);
+    for (const it of state.inbox.items || []) if (it && it.id) set.add(it.id);
+    state.inbox.readIds = [...set].slice(-200);
+    commit();
+  });
+  ipcMain.handle('engine:simplify', (_e, pts, eps) => rustEngine.simplifyStroke(pts, eps));
   ipcMain.handle('act', (_e, name, payload) => act(String(name), payload || {}));
   ipcMain.handle('settings:update', (_e, patch) => updateSettings(patch || {}));
   ipcMain.handle('label:set', (_e, key, name) => {

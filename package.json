@@ -7,6 +7,7 @@
   "main": "main.js",
   "scripts": {
     "start": "node scripts/start.js",
+    "build:rust": "cargo build --release --manifest-path native/pw-engine/Cargo.toml && node -e \"const fs=require('fs');fs.mkdirSync('bin',{recursive:true});fs.copyFileSync('native/pw-engine/target/release/pw-engine.exe','bin/pw-engine.exe')\"",
     "postinstall": "node node_modules/electron/install.js",
     "icons": "node scripts/make-icons.js",
     "shortcut": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-shortcut.ps1",
@@ -35,7 +36,9 @@
     "files": [
       "main.js",
       "preload.js",
+      "rust-bridge.js",
       "package.json",
+      "bin/**/*",
       "src/**/*",
       "assets/**/*",
       "!assets/icon-512.png",
@@ -46,6 +49,9 @@
       "!node_modules/**/{test,tests,__tests__,docs,example,examples}/**"
     ],
     "asar": true,
+    "asarUnpack": [
+      "bin/**/*"
+    ],
     "compression": "maximum",
     "win": {
       "icon": "assets/icon.ico",
