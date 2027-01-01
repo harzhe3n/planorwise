@@ -1,0 +1,6 @@
+version: 1
+bundleID: com.planorwise.mobile
+product: PlanorwiseMobile
+displayName: Planorwise
+deploymentTarget: "16.0"
+iconPath: ../../assets/icon-512.png

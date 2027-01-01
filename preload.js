@@ -30,6 +30,12 @@ contextBridge.exposeInMainWorld('api', {
   markInboxRead: (id) => ipcRenderer.invoke('inbox:read', id),
   markAllInboxRead: () => ipcRenderer.invoke('inbox:readAll'),
   simplifyStroke: (pts, eps) => ipcRenderer.invoke('engine:simplify', pts, eps),
+  gdriveStatus: () => ipcRenderer.invoke('gdrive:status'),
+  gdriveConnect: (cid) => ipcRenderer.invoke('gdrive:connect', cid),
+  gdriveDisconnect: () => ipcRenderer.invoke('gdrive:disconnect'),
+  gdriveSync: () => ipcRenderer.invoke('gdrive:sync'),
+  gdriveRestore: () => ipcRenderer.invoke('gdrive:restore'),
+  exportSeminar: (name, html) => ipcRenderer.invoke('seminar:export', name, html),
 
   pickDocs: (subjectId) => ipcRenderer.invoke('docs:pick', subjectId),
   importDocs: (paths, subjectId) => ipcRenderer.invoke('docs:import', paths, subjectId),

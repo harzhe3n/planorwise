@@ -1,0 +1,19 @@
+{
+  "name": "planorwise-mobile",
+  "version": "2.4.0",
+  "private": true,
+  "scripts": {
+    "sync": "node ../../scripts/sync-mobile.js && npx cap sync",
+    "android:add": "npx cap add android",
+    "android:open": "npx cap open android",
+    "ios:add": "npx cap add ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/ios": "^6.2.0"
+  }
+}

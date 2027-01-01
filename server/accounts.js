@@ -23,10 +23,11 @@ const KEY_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 module.exports = function accounts({ dataDir, adminKey, buyText, buyUrl }) {
   const file = path.join(dataDir, 'accounts.json');
-  let db = { users: {}, tokens: {}, keys: {}, releases: [], announcements: [] };
+  let db = { users: {}, tokens: {}, keys: {}, releases: [], announcements: [], payments: [] };
   try { db = { ...db, ...JSON.parse(fs.readFileSync(file, 'utf8')) }; } catch (_) { /* first run */ }
   if (!Array.isArray(db.releases)) db.releases = [];
   if (!Array.isArray(db.announcements)) db.announcements = [];
+  if (!Array.isArray(db.payments)) db.payments = [];
   let saveTimer = null;
 
   function save(now) {
@@ -54,6 +55,7 @@ module.exports = function accounts({ dataDir, adminKey, buyText, buyUrl }) {
     return {
       id: u.id, email: u.email, name: u.name, created: u.created,
       proUntil: u.proUntil || 0, pro: (u.proUntil || 0) > now, banned: !!u.banned,
+      fibPending: u.fibPending || null,
       devices: (u.devices || []).map((d) => ({ id: d.id, name: d.name, last: d.last })), maxDevices: MAX_DEVICES,
     };
   }
@@ -131,7 +133,7 @@ module.exports = function accounts({ dataDir, adminKey, buyText, buyUrl }) {
 
   async function handle(req, res, url) {
     const p = url.pathname;
-    if (!p.startsWith('/api/auth/') && !p.startsWith('/api/me') && !p.startsWith('/api/license/') && !p.startsWith('/api/admin/') && p !== '/admin' && p !== '/api/info' && p !== '/api/updates') return false;
+    if (!p.startsWith('/api/auth/') && !p.startsWith('/api/me') && !p.startsWith('/api/license/') && !p.startsWith('/api/payment/') && !p.startsWith('/api/admin/') && p !== '/admin' && p !== '/api/info' && p !== '/api/updates') return false;
 
     if (p === '/admin' && req.method === 'GET') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -210,7 +212,28 @@ module.exports = function accounts({ dataDir, adminKey, buyText, buyUrl }) {
       return json(res, 200, { user: publicUser(u), added: k.days }), true;
     }
 
-    if (p === '/api/info' && req.method === 'GET') return json(res, 200, { buyText, buyUrl }), true;
+    if (p === '/api/payment/fib' && req.method === 'POST') {
+      if (limited(ip, 'fib', 8)) return json(res, 429, { error: 'slow' }), true;
+      const u = userFromReq(req);
+      if (!u) return json(res, 401, { error: 'auth' }), true;
+      const b = await readBody(req);
+      const sender = String((b && b.sender) || '').trim().slice(0, 80);
+      const note = String((b && b.note) || '').trim().slice(0, 160);
+      if (!sender) return json(res, 400, { error: 'name' }), true;
+      const pay = {
+        id: `fib_${Date.now().toString(36)}${crypto.randomBytes(2).toString('hex')}`,
+        uid: u.id, email: u.email, name: u.name,
+        fibNumber: '7514499567', amount: 5, sender, note,
+        status: 'pending', created: Date.now(), reviewedAt: 0,
+      };
+      db.payments.unshift(pay);
+      u.fibPending = { id: pay.id, at: pay.created, sender, amount: 5 };
+      save(true);
+      console.log('fib payment submitted', u.email, sender);
+      return json(res, 200, { ok: true, payment: pay, user: publicUser(u) }), true;
+    }
+
+    if (p === '/api/info' && req.method === 'GET') return json(res, 200, { buyText, buyUrl, fibNumber: '7514499567', proPriceUsd: 5 }), true;
 
     if (p === '/api/updates' && req.method === 'GET') {
       const releases = db.releases.slice().sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
@@ -233,7 +256,8 @@ module.exports = function accounts({ dataDir, adminKey, buyText, buyUrl }) {
         }));
         const releases = db.releases.slice().sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
         const announcements = db.announcements.slice().sort((a, b) => (b.created || 0) - (a.created || 0));
-        return json(res, 200, { users, keys, releases, announcements, stats: { users: users.length, pro: users.filter((u) => u.proUntil > now).length, unused: keys.filter((k) => !k.usedBy && !k.revoked).length } }), true;
+        const payments = db.payments.slice().sort((a, b) => (b.created || 0) - (a.created || 0));
+        return json(res, 200, { users, keys, releases, announcements, payments, stats: { users: users.length, pro: users.filter((u) => u.proUntil > now).length, unused: keys.filter((k) => !k.usedBy && !k.revoked).length, pendingFib: payments.filter((x) => x.status === 'pending').length } }), true;
       }
       const b = req.method === 'POST' ? await readBody(req) : {};
       if (p === '/api/admin/keys' && req.method === 'POST') {
@@ -307,6 +331,31 @@ module.exports = function accounts({ dataDir, adminKey, buyText, buyUrl }) {
         db.announcements.unshift(item);
         save(true);
         return json(res, 200, { ok: true, announcement: item }), true;
+      }
+      if (p === '/api/admin/payment' && req.method === 'POST') {
+        const pay = db.payments.find((x) => x.id === String((b && b.id) || ''));
+        if (!pay) return json(res, 404, { error: 'notfound' }), true;
+        const u = db.users[pay.uid];
+        const act = String((b && b.action) || '');
+        if (act === 'approve') {
+          const days = Math.max(1, Math.min(3650, Math.round(Number(b.days) || 30)));
+          pay.status = 'approved';
+          pay.reviewedAt = Date.now();
+          if (u) {
+            addDays(u, days);
+            if (u.fibPending && u.fibPending.id === pay.id) u.fibPending = null;
+          }
+          save(true);
+          return json(res, 200, { ok: true, payment: pay, user: u ? publicUser(u) : null }), true;
+        }
+        if (act === 'reject') {
+          pay.status = 'rejected';
+          pay.reviewedAt = Date.now();
+          if (u && u.fibPending && u.fibPending.id === pay.id) u.fibPending = null;
+          save(true);
+          return json(res, 200, { ok: true, payment: pay }), true;
+        }
+        return json(res, 400, { error: 'bad' }), true;
       }
       if (p === '/api/admin/announcement/delete' && req.method === 'POST') {
         const id = String((b && b.id) || '');

@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planorwise Setup</title>
+<style>
+  :root { --bg: #07060e; --card: #120f1f; --line: rgba(167,139,250,.22); --text: #f5f3ff; --muted: #a6a0c4; --a1: #8b5cf6; --a2: #d946ef; --a3: #38bdf8; --ok: #2fd16a; }
+  * { box-sizing: border-box; user-select: none; }
+  html, body { margin: 0; height: 100%; background: radial-gradient(560px 360px at 18% 12%, rgba(139,92,246,.32), transparent), radial-gradient(520px 360px at 86% 88%, rgba(217,70,239,.22), transparent), var(--bg); color: var(--text); font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; overflow: hidden; display: grid; place-items: center; }
+  .shell { width: min(640px, 94vw); padding: 26px 28px 24px; border-radius: 26px; background: rgba(18, 15, 31, .86); border: 1px solid var(--line); box-shadow: 0 28px 70px rgba(0,0,0,.55), 0 0 40px rgba(139,92,246,.16); backdrop-filter: blur(20px); display: flex; flex-direction: column; gap: 16px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand b { font-size: 22px; letter-spacing: -.02em; }
+  .brand b span { background: linear-gradient(135deg, #c4b5fd, #8b5cf6 55%, #d946ef); -webkit-background-clip: text; color: transparent; }
+  .badge { padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: rgba(139,92,246,.18); border: 1px solid var(--line); color: #d8b4fe; }
+  .langs { display: flex; gap: 4px; }
+  .langs button { border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--muted); border-radius: 9px; padding: 4px 9px; font: 600 12px inherit; cursor: pointer; }
+  .langs button.on { background: linear-gradient(135deg, var(--a1), var(--a2)); color: #fff; border-color: transparent; }
+
+  .stage { position: relative; border-radius: 20px; background: linear-gradient(160deg, rgba(139,92,246,.12), rgba(10,8,20,.7)); border: 1px solid rgba(255,255,255,.08); padding: 14px; overflow: hidden; }
+  .scene { width: 100%; height: 210px; display: block; }
+  /* Animated curved node links */
+  .link { stroke-dasharray: 200; stroke-dashoffset: 200; animation: drawLink 2.6s ease-in-out infinite; }
+  .link.l2 { animation-delay: .45s; }
+  .link.l3 { animation-delay: .9s; }
+  @keyframes drawLink { 0% { stroke-dashoffset: 200; opacity: .25; } 45% { stroke-dashoffset: 0; opacity: .95; } 85% { stroke-dashoffset: 0; opacity: .95; } 100% { stroke-dashoffset: -200; opacity: .25; } }
+  /* Floating Knowledge Nodes */
+  .node { animation: floatNode 4.2s ease-in-out infinite alternate; }
+  .node.n2 { animation-delay: -.9s; }
+  .node.n3 { animation-delay: -1.8s; }
+  @keyframes floatNode { from { transform: translateY(0px); } to { transform: translateY(-7px); } }
+  .pulse { animation: pulseDot 2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes pulseDot { 50% { transform: scale(1.45); opacity: .65; } }
+  /* Note lines being sketched by pencil */
+  .nline { stroke-dasharray: 96; stroke-dashoffset: 96; animation: sketch 3.2s ease-in-out infinite; }
+  .nline.nl2 { animation-delay: .55s; }
+  .nline.nl3 { animation-delay: 1.1s; }
+  .nline.nl4 { animation-delay: 1.65s; }
+  @keyframes sketch { 0% { stroke-dashoffset: 96; } 35% { stroke-dashoffset: 0; } 80% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 96; } }
+  /* Writing Pencil motion */
+  .pencil { animation: writePen 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom left; }
+  @keyframes writePen {
+    0%   { transform: translate(-48px, -16px) rotate(-10deg); }
+    22%  { transform: translate(12px, -16px) rotate(4deg); }
+    42%  { transform: translate(-44px, 0px) rotate(-8deg); }
+    62%  { transform: translate(6px, 0px) rotate(5deg); }
+    80%  { transform: translate(-36px, 16px) rotate(-6deg); }
+    100% { transform: translate(-48px, -16px) rotate(-10deg); }
+  }
+
+  .copy h1 { margin: 0; font-size: 20px; }
+  .copy p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+  .opts { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .opts label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+  .opts input { accent-color: var(--a1); width: 15px; height: 15px; }
+  .prog-wrap { display: none; flex-direction: column; gap: 6px; }
+  .prog-wrap.show { display: flex; }
+  .prog-top { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); }
+  .prog { height: 9px; border-radius: 999px; background: rgba(255,255,255,.09); overflow: hidden; }
+  .prog i { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--a1), var(--a2), var(--a3)); transition: width .25s ease; }
+  .foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2px; }
+  .btn { border: 0; border-radius: 14px; padding: 11px 22px; font: 700 14px inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: transform .12s, filter .15s; }
+  .btn.primary { background: linear-gradient(135deg, var(--a1), var(--a2)); color: #fff; box-shadow: 0 10px 28px rgba(139,92,246,.4); }
+  .btn.primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .btn.primary:disabled { opacity: .55; cursor: default; transform: none; }
+  .btn.ghost { background: rgba(255,255,255,.06); color: var(--muted); }
+  .done-msg { color: var(--ok); font-weight: 600; font-size: 13.5px; display: none; }
+  .done-msg.show { display: block; }
+  .err-msg { color: #ff7a7a; font-size: 13px; display: none; }
+  .err-msg.show { display: block; }
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+  <div class="top">
+    <div class="brand"><b>Planor<span>wise</span></b><span class="badge">v2.4.0 Setup</span></div>
+    <div class="langs">
+      <button class="on" data-l="en">EN</button>
+      <button data-l="ckb">کوردی</button>
+      <button data-l="ar">العربية</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <svg class="scene" viewBox="0 0 560 210" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#d946ef"/></linearGradient>
+        <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#06b6d4"/></linearGradient>
+        <linearGradient id="penG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#facc15"/><stop offset="1" stop-color="#f97316"/></linearGradient>
+      </defs>
+
+      <!-- Connecting node curves -->
+      <path class="link l1" d="M134 62 Q210 24 272 72" stroke="url(#g1)" stroke-width="3" stroke-linecap="round"/>
+      <path class="link l2" d="M134 62 Q160 144 218 158" stroke="url(#g2)" stroke-width="3" stroke-linecap="round"/>
+      <path class="link l3" d="M272 152 Q368 176 426 118" stroke="url(#g3)" stroke-width="3" stroke-linecap="round"/>
+
+      <!-- Knowledge Node 1 (Q&A) -->
+      <g class="node n1">
+        <rect x="26" y="28" width="114" height="66" rx="16" fill="rgba(139,92,246,.22)" stroke="#a78bfa" stroke-width="1.8"/>
+        <circle class="pulse" cx="44" cy="46" r="5" fill="#d946ef"/>
+        <rect x="56" y="42" width="66" height="7" rx="3.5" fill="rgba(255,255,255,.88)"/>
+        <rect x="40" y="58" width="82" height="5" rx="2.5" fill="rgba(255,255,255,.45)"/>
+        <rect x="40" y="70" width="58" height="5" rx="2.5" fill="rgba(196,181,253,.45)"/>
+      </g>
+
+      <!-- Knowledge Node 2 (Checklist) -->
+      <g class="node n2">
+        <rect x="172" y="132" width="120" height="58" rx="15" fill="rgba(56,189,248,.18)" stroke="#38bdf8" stroke-width="1.8"/>
+        <rect x="188" y="146" width="12" height="12" rx="4" fill="#34d399"/>
+        <path d="M191 152 l2.2 2.2 4-4.2" stroke="#052e16" stroke-width="2" stroke-linecap="round"/>
+        <rect x="208" y="149" width="68" height="6" rx="3" fill="rgba(255,255,255,.85)"/>
+        <rect x="188" y="166" width="12" height="12" rx="4" stroke="#38bdf8" stroke-width="1.8"/>
+        <rect x="208" y="169" width="52" height="6" rx="3" fill="rgba(255,255,255,.45)"/>
+      </g>
+
+      <!-- Knowledge Node 3 (Seminar Slide) -->
+      <g class="node n3">
+        <rect x="414" y="130" width="118" height="60" rx="15" fill="rgba(16,185,129,.16)" stroke="#34d399" stroke-width="1.8"/>
+        <circle cx="436" cy="158" r="13" fill="rgba(52,211,153,.3)" stroke="#34d399" stroke-width="1.8"/>
+        <rect x="458" y="146" width="56" height="7" rx="3.5" fill="rgba(255,255,255,.85)"/>
+        <rect x="458" y="160" width="44" height="5" rx="2.5" fill="rgba(255,255,255,.45)"/>
+        <rect x="458" y="171" width="32" height="5" rx="2.5" fill="rgba(110,231,183,.55)"/>
+      </g>
+
+      <!-- Center Note Sheet with Highlights -->
+      <g>
+        <rect x="258" y="22" width="166" height="106" rx="18" fill="rgba(255,255,255,.09)" stroke="url(#g1)" stroke-width="2"/>
+        <rect x="276" y="40" width="54" height="10" rx="5" fill="rgba(255,224,51,.38)"/>
+        <path class="nline nl1" d="M278 45 H396" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/>
+        <rect x="276" y="58" width="76" height="10" rx="5" fill="rgba(244,114,182,.32)"/>
+        <path class="nline nl2" d="M278 63 H386" stroke="#e9d5ff" stroke-width="3" stroke-linecap="round"/>
+        <rect x="276" y="76" width="64" height="10" rx="5" fill="rgba(56,189,248,.32)"/>
+        <path class="nline nl3" d="M278 81 H378" stroke="#bae6fd" stroke-width="3" stroke-linecap="round"/>
+        <path class="nline nl4" d="M278 99 H354" stroke="#a7f3d0" stroke-width="3" stroke-linecap="round"/>
+      </g>
+
+      <!-- Animated Writing Pencil -->
+      <g class="pencil">
+        <path d="M362 56 L402 16 A6 6 0 0 1 411 16 L418 23 A6 6 0 0 1 418 32 L378 72 L354 78 Z" fill="url(#penG)" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M393 25 L409 41" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M354 78 L361 68 L368 75 Z" fill="#fef08a"/>
+        <circle cx="354" cy="78" r="2.6" fill="#d946ef"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="copy">
+    <h1 id="tTitle">Install Planorwise 2.4</h1>
+    <p id="tSub">Notes, knowledge nodes, PDF drawing, Seminar Studio, 35 themes &amp; Rust low-CPU engine.</p>
+  </div>
+
+  <div class="opts">
+    <label><input type="checkbox" id="oLaunch" checked><span id="tLaunch">Launch Planorwise after install</span></label>
+  </div>
+
+  <div class="prog-wrap" id="progWrap">
+    <div class="prog-top"><span id="pLabel">Preparing…</span><b id="pPct">0%</b></div>
+    <div class="prog"><i id="pBar"></i></div>
+  </div>
+  <div class="done-msg" id="doneMsg"></div>
+  <div class="err-msg" id="errMsg"></div>
+
+  <div class="foot">
+    <button class="btn ghost" id="cancelBtn">Close</button>
+    <button class="btn primary" id="installBtn">Install Planorwise</button>
+  </div>
+</div>
+
+<script>
+const STR = {
+  en: { title: 'Install Planorwise 2.4', sub: 'Notes, knowledge nodes, PDF drawing, Seminar Studio, 35 themes & Rust low-CPU engine.', launch: 'Launch Planorwise after install', install: 'Install Planorwise', close: 'Close', done: 'Planorwise installed successfully!', dir: 'ltr' },
+  ckb: { title: 'دامەزراندنی Planorwise 2.4', sub: 'تێبینی، نەخشەی گرێکان، وێنەکێشان لەسەر PDF، ستۆدیۆی سیمینار و 35 ڕووکار.', launch: 'دوای دامەزراندن Planorwise بکەرەوە', install: 'دامەزراندنی Planorwise', close: 'داخستن', done: 'Planorwise بە سەرکەوتوویی دامەزرا!', dir: 'rtl' },
+  ar: { title: 'تثبيت Planorwise 2.4', sub: 'الملاحظات، خرائط العقد، الرسم على PDF، استوديو السمينار، 35 ثيم ومحرك Rust.', launch: 'تشغيل Planorwise بعد التثبيت', install: 'تثبيت Planorwise', close: 'إغلاق', done: 'تم تثبيت Planorwise بنجاح!', dir: 'rtl' },
+};
+let curLang = 'en';
+const $ = (s) => document.querySelector(s);
+function applyLang(l) {
+  curLang = l;
+  const s = STR[l] || STR.en;
+  document.documentElement.dir = s.dir;
+  $('#tTitle').textContent = s.title;
+  $('#tSub').textContent = s.sub;
+  $('#tLaunch').textContent = s.launch;
+  $('#installBtn').textContent = s.install;
+  $('#cancelBtn').textContent = s.close;
+  document.querySelectorAll('[data-l]').forEach((b) => b.classList.toggle('on', b.dataset.l === l));
+}
+document.querySelectorAll('[data-l]').forEach((b) => b.onclick = () => applyLang(b.dataset.l));
+
+$('#cancelBtn').onclick = () => { fetch('/api/close', { method: 'POST' }).finally(() => window.close()); };
+$('#installBtn').onclick = async () => {
+  $('#installBtn').disabled = true;
+  $('#errMsg').classList.remove('show');
+  $('#progWrap').classList.add('show');
+  await fetch('/api/install', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ launch: $('#oLaunch').checked }) });
+  const poll = setInterval(async () => {
+    try {
+      const r = await fetch('/api/status');
+      const st = await r.json();
+      $('#pLabel').textContent = st.message || 'Installing…';
+      $('#pPct').textContent = (st.progress || 0) + '%';
+      $('#pBar').style.width = (st.progress || 0) + '%';
+      if (st.state === 'done') {
+        clearInterval(poll);
+        $('#doneMsg').textContent = STR[curLang].done;
+        $('#doneMsg').classList.add('show');
+        setTimeout(() => { fetch('/api/close', { method: 'POST' }).finally(() => window.close()); }, 1600);
+      } else if (st.state === 'error') {
+        clearInterval(poll);
+        $('#errMsg').textContent = st.message || 'Install failed';
+        $('#errMsg').classList.add('show');
+        $('#installBtn').disabled = false;
+      }
+    } catch (_) { clearInterval(poll); }
+  }, 350);
+};
+</script>
+</body>
+</html>

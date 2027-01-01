@@ -6,3 +6,7 @@ dist/
 Thumbs.db
 server/data/
 native/pw-engine/target/
+installer/pw-setup/target/
+mobile/ios-xtool/Sources/PlanorwiseMobile/Resources/www/
+mobile/capacitor/www/
+mobile/capacitor/node_modules/

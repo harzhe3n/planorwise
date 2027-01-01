@@ -347,6 +347,50 @@
     'plan.headerTip': 'Click to toggle all · double-click to rename', 'plan.settings': 'Plan settings',
     'plan.brush': 'Paint mode', 'plan.brushDone': 'Done', 'plan.brushHalf': 'Half', 'plan.brushClear': 'Erase',
     'plan.addRow': 'Row', 'plan.addCol': 'Column',
+
+    'sec.workspace': 'Workspace', 'sec.create': 'Study & Create', 'sec.connect': 'Connect & Track', 'sec.system': 'System',
+    'splash.tag': 'Plan. Focus. Study. Create.', 'splash.loading': 'Preparing your workspace…',
+
+    'theme.terracotta': 'Terracotta', 'theme.cobalt': 'Cobalt', 'theme.pistachio': 'Pistachio', 'theme.plum': 'Royal Plum',
+    'theme.copper': 'Copper', 'theme.turquoise': 'Turquoise', 'theme.ochre': 'Ochre', 'theme.bubblegum': 'Bubblegum',
+    'theme.jade': 'Imperial Jade', 'theme.graphite': 'Graphite',
+
+    'set.behaviour': 'Application behaviour', 'set.behaviourHint': 'Adjust text sizing across the app and notes, and pick your custom cursor crosshair.',
+    'set.appText': 'App text size', 'set.appTextHint': 'Scales text across menus, cards, planner and labels.',
+    'set.noteText': 'Notes text size', 'set.noteTextHint': 'Changes the size of the text you type in notes and notebook.',
+    'set.crosshair': 'Custom crosshair', 'set.crosshairHint': 'Shows a sleek custom cursor crosshair inside Planorwise.',
+    'ch.off': 'System default', 'ch.dot': 'Accent dot', 'ch.crosshair': 'Crosshair', 'ch.ring': 'Focus ring', 'ch.precision': 'Precision target',
+
+    'node.padStyle': 'Pad style', 'node.pad.glass': 'Glass', 'node.pad.solid': 'Solid', 'node.pad.sticky': 'Sticky note', 'node.pad.outline': 'Outline', 'node.pad.pill': 'Soft pill',
+    'node.textSize': 'Text size', 'node.align': 'Text align',
+    'map.modeSelect': 'Nodes', 'map.modeDraw': 'Draw', 'map.sectionNodes': 'Create node', 'map.sectionCards': 'Flashcard library',
+
+    'nav.seminar': 'Seminar', 'sem.sub': 'Prepare modern seminars with templates, shapes, visuals and presenter mode.',
+    'sem.new': 'New seminar', 'sem.emptyTitle': 'Create your first seminar', 'sem.emptyText': 'Pick a curated template, customize slides with text, shapes and images, and present fullscreen.',
+    'sem.present': 'Present', 'sem.export': 'Export HTML', 'sem.addSlide': 'Add slide', 'sem.layout': 'Layout', 'sem.template': 'Template',
+    'sem.addText': 'Text', 'sem.addShape': 'Shape', 'sem.addImage': 'Image', 'sem.addCallout': 'Callout',
+    'sem.slides': 'Slides', 'sem.inspector': 'Style', 'sem.bg': 'Slide background', 'sem.fill': 'Fill', 'sem.stroke': 'Border', 'sem.textCol': 'Text colour', 'sem.fontSize': 'Font size', 'sem.radius': 'Corners', 'sem.opacity': 'Opacity',
+    'sem.dupSlide': 'Duplicate slide', 'sem.delSlide': 'Delete slide', 'sem.delEl': 'Delete item', 'sem.bringFront': 'Front', 'sem.sendBack': 'Back',
+    'sem.titlePh': 'Untitled seminar', 'sem.presentHint': '← / → navigate · Space next · Esc exit', 'sem.exported': 'Seminar exported',
+    'sem.tpl.academic': 'Academic Research', 'sem.tpl.medical': 'Medical & Science', 'sem.tpl.pitch': 'Startup Pitch', 'sem.tpl.minimal': 'Minimal Editorial',
+    'sem.tpl.cyber': 'Dark Tech', 'sem.tpl.botanical': 'Botanical Nature', 'sem.tpl.sunset': 'Sunset Creative', 'sem.tpl.blank': 'Clean Blank',
+    'sem.lay.title': 'Cover Title', 'sem.lay.content': 'Title + Body', 'sem.lay.twoCol': 'Two Columns', 'sem.lay.stat': 'Big Stat', 'sem.lay.quote': 'Quote', 'sem.lay.blank': 'Blank',
+
+    'fib.title': 'Upgrade to Planorwise Pro — $5',
+    'fib.lead': 'Send $5 via FIB (First Iraqi Bank) to the number below, then submit your transfer details.',
+    'fib.numberLabel': 'FIB Number', 'fib.amount': '$5 / month', 'fib.copyNum': 'Copy number', 'fib.copiedNum': 'FIB number copied',
+    'fib.senderName': 'Your FIB sender name or phone', 'fib.senderPh': 'e.g. 0750 XXX XXXX or your full name',
+    'fib.note': 'Transaction ID or note (optional)', 'fib.notePh': 'Optional FIB reference',
+    'fib.submit': 'I sent $5 via FIB', 'fib.pendingTitle': 'Payment received — activating within 24 hours',
+    'fib.pendingText': 'Thank you! Once your $5 FIB transfer to 7514499567 is verified, your Pro plan will activate automatically within 24 hours.',
+    'fib.submittedToast': 'Submitted! Your Pro plan will be activated within 24 hours.',
+    'fib.haveKey': 'Have a license key instead?',
+
+    'gd.title': 'Google Drive Cloud Sync', 'gd.sub': 'Store your account data, notes, seminars and PDFs in your own Google Drive.',
+    'gd.connect': 'Connect Google Drive', 'gd.disconnect': 'Disconnect', 'gd.syncNow': 'Sync now', 'gd.restore': 'Restore from Drive',
+    'gd.connected': 'Connected as {email}', 'gd.notConnected': 'Not connected', 'gd.lastSync': 'Last synced: {d}', 'gd.pdfs': '{n} PDFs synced',
+    'gd.auto': 'Auto-sync changes to Google Drive', 'gd.clientId': 'Google OAuth Client ID', 'gd.clientIdHint': 'Paste your Google Desktop OAuth Client ID to connect directly with your own Drive.',
+    'gd.syncing': 'Syncing with Google Drive…', 'gd.synced': 'Synced to Google Drive!', 'gd.restored': 'Restored data & PDFs from Google Drive!', 'gd.err': 'Google Drive sync error',
   };
 
   const ckb = {
@@ -688,32 +732,204 @@
     'plan.headerTip': 'کرتە بۆ گۆڕینی هەمووی · دوو کرتە بۆ ناوگۆڕین', 'plan.settings': 'ڕێکخستنی پلان',
     'plan.brush': 'شێوازی بۆیاخکردن', 'plan.brushDone': 'تەواو', 'plan.brushHalf': 'نیوە', 'plan.brushClear': 'سڕینەوە',
     'plan.addRow': 'ڕیز', 'plan.addCol': 'ستوون',
+
+    'sec.workspace': 'شوێنی کار', 'sec.create': 'خوێندن و دروستکردن', 'sec.connect': 'پەیوەندی و بەدواداچوون', 'sec.system': 'سیستەم',
+    'splash.tag': 'پلان. سەرنج. خوێندن. داهێنان.', 'splash.loading': 'ئامادەکردنی شوێنی کارەکەت…',
+
+    'theme.terracotta': 'تێراکۆتا', 'theme.cobalt': 'کۆباڵت', 'theme.pistachio': 'فستقی', 'theme.plum': 'هەڵووژەیی',
+    'theme.copper': 'مس', 'theme.turquoise': 'فیروزە', 'theme.ochre': 'زەردی خۆڵی', 'theme.bubblegum': 'شیرین',
+    'theme.jade': 'یەشم', 'theme.graphite': 'گرافیت',
+
+    'set.behaviour': 'هەڵسوکەوتی بەرنامە', 'set.behaviourHint': 'قەبارەی هەموو دەقەکانی بەرنامە و تێبینییەکان بگۆڕە و نیشانەی ماوسی تایبەت هەڵبژێرە.',
+    'set.appText': 'قەبارەی دەقی بەرنامە', 'set.appTextHint': 'قەبارەی دەق لە هەموو لیست و کارت و بەشەکاندا دەگۆڕێت.',
+    'set.noteText': 'قەبارەی دەقی تێبینی', 'set.noteTextHint': 'قەبارەی ئەو دەقەی لە تێبینی و دەفتەردا دەینووسیت دەگۆڕێت.',
+    'set.crosshair': 'نیشانەی ماوسی تایبەت', 'set.crosshairHint': 'نیشانەیەکی جوانی ماوس لە ناو Planorwise پیشان دەدات.',
+    'ch.off': 'ئاسایی سیستەم', 'ch.dot': 'خاڵی ڕەنگاوڕەنگ', 'ch.crosshair': 'نیشانەی +', 'ch.ring': 'بازنەی سەرنج', 'ch.precision': 'ئامانجی ورد',
+
+    'node.padStyle': 'شێوازی پاد', 'node.pad.glass': 'شووشە', 'node.pad.solid': 'پڕ', 'node.pad.sticky': 'تێبینی لکێنراو', 'node.pad.outline': 'چوارچێوە', 'node.pad.pill': 'نەرم',
+    'node.textSize': 'قەبارەی دەق', 'node.align': 'ڕێکخستنی دەق',
+    'map.modeSelect': 'گرێکان', 'map.modeDraw': 'وێنەکێشان', 'map.sectionNodes': 'دروستکردنی گرێ', 'map.sectionCards': 'کتێبخانەی کارتەکان',
+
+    'nav.seminar': 'سیمینار', 'sem.sub': 'سیمیناری مۆدێرن بە قاڵب و شێوە و پێشکەشکردنی تەواوی شاشە ئامادە بکە.',
+    'sem.new': 'سیمیناری نوێ', 'sem.emptyTitle': 'یەکەم سیمینارت دروست بکە', 'sem.emptyText': 'قاڵبێکی جوان هەڵبژێرە، سلایدەکان بە دەق و شێوە و وێنە بڕازێنەرەوە و پێشکەشی بکە.',
+    'sem.present': 'پێشکەشکردن', 'sem.export': 'هەناردەی HTML', 'sem.addSlide': 'سلایدی نوێ', 'sem.layout': 'شێوە', 'sem.template': 'قاڵب',
+    'sem.addText': 'دەق', 'sem.addShape': 'شێوە', 'sem.addImage': 'وێنە', 'sem.addCallout': 'تێبینی گرنگ',
+    'sem.slides': 'سلایدەکان', 'sem.inspector': 'شێواز', 'sem.bg': 'پاشبنەمای سلاید', 'sem.fill': 'پڕکردنەوە', 'sem.stroke': 'چوارچێوە', 'sem.textCol': 'ڕەنگی دەق', 'sem.fontSize': 'قەبارەی دەق', 'sem.radius': 'گۆشەکان', 'sem.opacity': 'ڕوونی',
+    'sem.dupSlide': 'لەبەرگرتنەوەی سلاید', 'sem.delSlide': 'سڕینەوەی سلاید', 'sem.delEl': 'سڕینەوە', 'sem.bringFront': 'پێشەوە', 'sem.sendBack': 'دواوە',
+    'sem.titlePh': 'سیمیناری بێ ناو', 'sem.presentHint': '← / → جووڵە · Space داهاتوو · Esc دەرچوون', 'sem.exported': 'سیمینار هەناردە کرا',
+    'sem.tpl.academic': 'توێژینەوەی ئەکادیمی', 'sem.tpl.medical': 'پزیشکی و زانستی', 'sem.tpl.pitch': 'پڕۆژە و ستارتاپ', 'sem.tpl.minimal': 'سادە و شیک',
+    'sem.tpl.cyber': 'تەکنەلۆژیای تاریک', 'sem.tpl.botanical': 'سروشتی', 'sem.tpl.sunset': 'ئاوابوون', 'sem.tpl.blank': 'بەتاڵ',
+    'sem.lay.title': 'بەرگی سەرەکی', 'sem.lay.content': 'سەردێڕ و ناوەڕۆک', 'sem.lay.twoCol': 'دوو ستوون', 'sem.lay.stat': 'ژمارەی گەورە', 'sem.lay.quote': 'وتە', 'sem.lay.blank': 'بەتاڵ',
+
+    'fib.title': 'بەرزکردنەوە بۆ Planorwise Pro — $5',
+    'fib.lead': 'بڕی 5 دۆلار بە FIB بنێرە بۆ ئەم ژمارەیەی خوارەوە، پاشان زانیاری ناردنەکە تۆمار بکە.',
+    'fib.numberLabel': 'ژمارەی FIB', 'fib.amount': '$5 / مانگانە', 'fib.copyNum': 'کۆپیکردنی ژمارە', 'fib.copiedNum': 'ژمارەی FIB کۆپی کرا',
+    'fib.senderName': 'ناو یان ژمارەی نێرەری FIB', 'fib.senderPh': 'بۆ نموونە: 0750 XXX XXXX یان ناوی تەواوت',
+    'fib.note': 'ژمارەی مامەڵە یان تێبینی (بە ئارەزووی خۆت)', 'fib.notePh': 'ژمارەی مامەڵەی FIB',
+    'fib.submit': 'بڕی 5 دۆلارم بە FIB نارد', 'fib.pendingTitle': 'پارەدانەکە وەرگیرا — لە ماوەی 24 کاتژمێردا چالاک دەکرێت',
+    'fib.pendingText': 'سوپاس! دوای دڵنیابوونەوە لە گەیشتنی 5 دۆلارەکەت بۆ 7514499567، پلانی Pro خۆکارانە لە ماوەی 24 کاتژمێردا چالاک دەبێت.',
+    'fib.submittedToast': 'نێردرا! پلانی Pro لە ماوەی 24 کاتژمێردا چالاک دەبێت.',
+    'fib.haveKey': 'کلیلی مۆڵەتت هەیە؟',
+
+    'gd.title': 'هاوکاتکردنی Google Drive', 'gd.sub': 'هەموو داتا، تێبینی، سیمینار و PDFـەکانت لە Google Driveـی خۆتدا هەڵبگرە.',
+    'gd.connect': 'بەستنەوەی Google Drive', 'gd.disconnect': 'پچڕاندن', 'gd.syncNow': 'ئێستا هاوکات بکە', 'gd.restore': 'گەڕاندنەوە لە Drive',
+    'gd.connected': 'بەستراوەتەوە بە {email}', 'gd.notConnected': 'نەبەستراوەتەوە', 'gd.lastSync': 'دوا هاوکاتکردن: {d}', 'gd.pdfs': '{n} فایلی PDF هاوکات کراوە',
+    'gd.auto': 'هاوکاتکردنی خۆکار لەگەڵ Google Drive', 'gd.clientId': 'Google OAuth Client ID', 'gd.clientIdHint': 'کلیلی Google Desktop OAuth Client ID بنووسە بۆ بەستنەوە بە Driveـی خۆتەوە.',
+    'gd.syncing': 'هاوکاتکردن لەگەڵ Google Drive…', 'gd.synced': 'لە Google Drive پاشەکەوت کرا!', 'gd.restored': 'داتا و PDFـەکان لە Google Drive گەڕێنرانەوە!', 'gd.err': 'هەڵەی هاوکاتکردنی Google Drive',
   };
 
-  const DICT = { en, ckb };
+  const ar = {
+    'sessionN': 'الجلسة {n}', 'task.general': 'عام',
+    'common.add': 'إضافة', 'common.all': 'الكل', 'common.back': 'رجوع', 'common.cancel': 'إلغاء', 'common.close': 'إغلاق',
+    'common.color': 'اللون', 'common.confirmDelete': 'حذف «{name}»؟', 'common.custom': 'مخصص', 'common.delete': 'حذف',
+    'common.done': 'تم', 'common.edit': 'تعديل', 'common.hoursN': '{n} س', 'common.name': 'الاسم', 'common.none': 'لا شيء',
+    'common.off': 'إيقاف', 'common.rename': 'إعادة تسمية', 'common.save': 'حفظ', 'common.search': 'بحث', 'common.undo': 'تراجع', 'common.reset': 'إعادة ضبط',
+    'dur.h': 'س', 'dur.m': 'د', 'dur.s': 'ث', 'unit.sec': 'ثانية', 'unit.min': 'دقيقة', 'unit.hr': 'ساعة',
+    'time.am': 'ص', 'time.pm': 'م',
+    'ago.min': 'منذ {n} دقيقة', 'ago.hour': 'منذ {n} ساعة', 'ago.day': 'منذ {n} يوم',
+    'about.text': 'خطط عملك، ركّز مع المؤقت، ادرس ملفاتك، وأعدّ عروضك التقديمية في مكان واحد.', 'about.version': 'الإصدار {v}',
+    'act.start': 'بدء', 'act.break': 'استراحة', 'act.resume': 'متابعة', 'act.timestamp': 'تسجيل وقت', 'act.end': 'إنهاء وحفظ الجلسة',
+    'act.rewind': 'رجوع {d}', 'act.forward': 'تقديم {d}',
+    'app.dark': 'داكن', 'app.light': 'فاتح', 'app.auto': 'النظام',
+    'status.idle': 'جاهز', 'status.focus': 'تركيز', 'status.break': 'استراحة', 'status.paused': 'متوقف', 'status.ready': 'انتهت الاستراحة',
+    'mode.stopwatch': 'ساعة إيقاف', 'mode.countdown': 'مؤقت تنازلي', 'mode.pomodoro': 'بومودورو',
+    'mode.stopwatch.d': 'يعدّ للأعلى من الصفر مع هدف اختياري.', 'mode.countdown.d': 'يعدّ تنازلياً ويحفظ الجلسة عند الصفر.', 'mode.pomodoro.d': 'فترات تركيز مع استراحات قصيرة وطويلة.',
+    'nav.home': 'الرئيسية', 'nav.timer': 'المؤقت', 'nav.planner': 'المخطط', 'nav.study': 'الدراسة', 'nav.cards': 'البطاقات والخرائط',
+    'nav.seminar': 'العروض والسمينار', 'nav.rooms': 'الغرف', 'nav.tasks': 'المهام', 'nav.stats': 'الإحصاءات',
+    'nav.shortcuts': 'الاختصارات', 'nav.inbox': 'صندوق التحديثات', 'nav.settings': 'الإعدادات', 'nav.account': 'الحساب',
+    'sec.workspace': 'مساحة العمل', 'sec.create': 'الدراسة والإبداع', 'sec.connect': 'التواصل والمتابعة', 'sec.system': 'النظام',
+    'splash.tag': 'خطّط. ركّز. ادرس. أبدع.', 'splash.loading': 'جارٍ تجهيز مساحة عملك…',
+    'tray.hideWidget': 'إخفاء الأداة العائمة', 'tray.showWidget': 'إظهار الأداة العائمة', 'tray.openApp': 'فتح Planorwise', 'tray.resetPos': 'إعادة موضع الأداة', 'tray.quit': 'إنهاء التطبيق',
+    'set.sub': 'اجعل Planorwise يناسب أسلوبك.', 'set.language': 'اللغة', 'set.look': 'المظهر والثيمات',
+    'set.themeHint': 'تغيّر الثيمات الأداة العائمة والبطاقات وألوان التمييز في التطبيق.',
+    'set.behaviour': 'سلوك التطبيق', 'set.behaviourHint': 'تحكّم في حجم الخط للتطبيق والملاحظات واختر مؤشر الماوس الخاص بك.',
+    'set.appText': 'حجم خط التطبيق', 'set.appTextHint': 'يكبّر أو يصغّر النصوص في القوائم والبطاقات والمخطط.',
+    'set.noteText': 'حجم خط الملاحظات', 'set.noteTextHint': 'يغيّر حجم النص الذي تكتبه في الملاحظات والدفتر.',
+    'set.crosshair': 'مؤشر مخصص (Crosshair)', 'set.crosshairHint': 'يعرض مؤشراً أنيقاً ودقيقاً للماوس داخل التطبيق.',
+    'ch.off': 'افتراضي النظام', 'ch.dot': 'نقطة مضيئة', 'ch.crosshair': 'مؤشر +', 'ch.ring': 'حلقة تركيز', 'ch.precision': 'هدف دقيق',
+    'set.perf': 'الأداء والتحديثات', 'set.eco': 'وضع توفير المعالج (Eco Mode)',
+    'set.ecoHint': 'يوقف الحركات الخلفية ويخفض استهلاك CPU إلى أدنى مستوى.',
+    'set.autoUpd': 'التحقق التلقائي من التحديثات', 'set.autoUpdHint': 'يعرض إشعاراً فور توفر تحديث جديد لتثبيته بضغطة واحدة.',
+    'set.widget': 'الأداة العائمة', 'set.layout': 'نمط الساعة', 'set.layoutHint': 'عمودي يعرض الثواني فوق الدقائق؛ كلاسيكي يعرض 00:00.',
+    'set.opacity': 'شفافية الخلفية', 'set.opacityHint': 'أقل = أكثر شفافية.', 'set.scale': 'حجم الأداة',
+    'set.compact': 'أداة مصغّرة', 'set.compactHint': 'الوقت وزر التشغيل فقط.', 'set.onTop': 'دائماً في المقدمة',
+    'set.autoHide': 'إظهار الأزرار عند التمرير فقط', 'set.lock': 'قفل الأداة', 'set.lockHint': 'أعد فتحها من أيقونة شريط المهام.',
+    'set.day': 'الأيام والهدف', 'set.goal': 'الهدف اليومي', 'set.goalHint': 'وقت التركيز اليومي المطلوب.',
+    'set.dayStart': 'بداية اليوم', 'set.dayStartHint': 'للدراسة المتأخرة بعد منتصف الليل.', 'set.weekStart': 'بداية الأسبوع', 'set.clock24': 'نظام 24 ساعة',
+    'set.alerts': 'الأصوات والتنبيهات', 'set.sound': 'أصوات التنبيه', 'set.soundHint': 'يصدر صوتاً عند انتهاء الجلسة أو الاستراحة.',
+    'set.notifications': 'إشعارات سطح المكتب', 'set.eye': 'تذكير راحة العين', 'set.eyeHint': 'تذكير لطيف لإراحة عينيك.',
+    'set.every': 'كل {n} دقيقة', 'set.login': 'التشغيل مع ويندوز', 'set.loginHint': 'يفتح الأداة تلقائياً عند تشغيل الجهاز.',
+    'set.data': 'البيانات والنسخ الاحتياطي', 'set.dataHint': 'بياناتك محفوظة محلياً ويمكنك مزامنتها مع Google Drive.',
+    'layout.stacked': 'عمودي', 'layout.classic': 'كلاسيكي 00:00',
+    'theme.cat.all': 'الكل', 'theme.cat.dark': 'داكن', 'theme.cat.vibrant': 'حيوي', 'theme.cat.light': 'فاتح',
+    'theme.violet': 'Planorwise', 'theme.glass': 'زجاج', 'theme.ocean': 'محيط', 'theme.aurora': 'شفق', 'theme.midnight': 'منتصف الليل',
+    'theme.sunset': 'غروب', 'theme.forest': 'غابة', 'theme.rose': 'وردي', 'theme.neon': 'نيون', 'theme.paper': 'ورقي',
+    'theme.sand': 'رملي', 'theme.mono': 'أحادي', 'theme.clear': 'شفاف', 'theme.cyberpunk': 'سايبربانك', 'theme.dracula': 'دراكولا',
+    'theme.nord': 'نورد', 'theme.catppuccin': 'كابتشينو', 'theme.emerald': 'زمردي', 'theme.crimson': 'قرمزي', 'theme.amber': 'كهرماني',
+    'theme.espresso': 'إسبريسو', 'theme.matcha': 'ماتشا', 'theme.sakura': 'ساكورا', 'theme.arctic': 'قطبي', 'theme.lavender': 'لافندر',
+    'theme.terracotta': 'تيراكوتا', 'theme.cobalt': 'كوبالت', 'theme.pistachio': 'فستقي', 'theme.plum': 'برقوقي ملكي', 'theme.copper': 'نحاسي',
+    'theme.turquoise': 'فيروزي', 'theme.ochre': 'مغرة ذهبية', 'theme.bubblegum': 'حلوى', 'theme.jade': 'يشم', 'theme.graphite': 'جرافيت',
+    'data.exportCsv': 'تصدير CSV', 'data.backup': 'نسخ احتياطي', 'data.restore': 'استعادة نسخة', 'data.folder': 'فتح مجلد البيانات',
+    'data.restored': 'تمت استعادة النسخة', 'data.invalid': 'هذا الملف ليس نسخة احتياطية صالحة.',
+    'home.morning': 'صباح الخير', 'home.afternoon': 'مساء الخير', 'home.evening': 'مساء النور', 'home.night': 'دراسة ليلية موفقة',
+    'home.streak': 'أيام متتالية', 'home.setup': 'إعداد المؤقت', 'home.todayByTask': 'اليوم حسب المهمة', 'home.ofGoal': 'من {g}',
+    'home.noFocusToday': 'لا يوجد وقت تركيز اليوم بعد.', 'home.thisWeek': 'هذا الأسبوع', 'home.allStats': 'كل الإحصاءات',
+    'home.noPlans': 'أنشئ خطة شبكية في المخطط.', 'home.cardsDue': 'بطاقات للمراجعة', 'home.continue': 'متابعة الدراسة',
+    'home.noDocs': 'افتح ملف PDF أو Word أو PowerPoint في الدراسة.',
+    'plan.sub': 'حوّل هدفك إلى شبكة منظّمة من الخلايا وتابع تقدمك بسهولة.', 'plan.new': 'خطة جديدة', 'plan.create': 'إنشاء',
+    'plan.created': 'تم إنشاء الخطة', 'plan.deleted': 'تم حذف الخطة', 'plan.duplicate': 'نسخ',
+    'plan.emptyTitle': 'خطط لهدفك', 'plan.emptyText': 'كل خلية تمثل جزءاً من العمل. املأها تدريجياً وشاهد تقدمك.',
+    'plan.cellsDone': '{n} من {m} خلية', 'plan.of': 'من {n} خلية مكتملة', 'plan.left': 'متبقي {n}', 'plan.half': '{n} قيد التنفيذ',
+    'plan.rows': 'صفوف', 'plan.cols': 'أعمدة', 'plan.manual': 'تعبئة يدوية', 'plan.timed': 'تعبئة من وقت التركيز',
+    'plan.task': 'المهمة المرتبطة', 'plan.deadline': 'الموعد النهائي', 'plan.fillAll': 'تعبئة الكل', 'plan.clear': 'مسح الكل',
+    'plan.note': 'ملاحظات', 'plan.overview': '{d}/{n} مكتمل · {p} متوسط', 'plan.sort': 'ترتيب',
+    'plan.sortRecent': 'الأحدث', 'plan.sortProgress': 'التقدم', 'plan.sortDeadline': 'الموعد',
+    'plan.filter.all': 'الكل', 'plan.filter.active': 'نشط', 'plan.filter.done': 'مكتمل', 'plan.filter.timed': 'مؤقّت',
+    'plan.headerTip': 'انقر لتبديل الكل · نقر مزدوج للتسمية', 'plan.settings': 'إعدادات الخطة',
+    'plan.brush': 'أداة التلوين', 'plan.brushDone': 'مكتمل', 'plan.brushHalf': 'نصف', 'plan.brushClear': 'مسح',
+    'plan.addRow': 'صف', 'plan.addCol': 'عمود',
+    'study.sub': 'اقرأ ملفات PDF و Word و PowerPoint، ظلل، ارسم، ودوّن ملاحظاتك.', 'study.openDoc': 'فتح ملف',
+    'study.notes': 'الملاحظات', 'study.highlights': 'التظليلات', 'study.draw': 'الرسم على PDF', 'study.mouseReader': 'قارئ الماوس',
+    'study.withTimer': 'ادرس مع المؤقت', 'study.zoomIn': 'تكبير', 'study.zoomOut': 'تصغير', 'study.fit': 'ملاءمة العرض',
+    'draw.pen': 'قلم', 'draw.brush': 'قلم تظليل', 'draw.line': 'خط', 'draw.rect': 'مربع', 'draw.eraser': 'ممحاة', 'draw.redo': 'إعادة', 'draw.clearPage': 'مسح الصفحة',
+    'mr.bar': 'شريط التركيز', 'mr.mask': 'تعتيم محيطي', 'mr.line': 'خط سفلي', 'mr.readAloud': 'انقر للقراءة صوتياً', 'mr.speed': 'سرعة القراءة', 'mr.stop': 'إيقاف', 'mr.hint': 'حرّك الماوس لتوجيه القراءة',
+    'color.yellow': 'أصفر', 'color.amber': 'كهرماني', 'color.coral': 'مرجاني', 'color.pink': 'وردي', 'color.purple': 'بنفسجي',
+    'color.blue': 'أزرق', 'color.cyan': 'سماوي', 'color.green': 'أخضر', 'color.lime': 'ليموني', 'color.gray': 'رمادي',
+    'subj.title': 'المواد الدراسية', 'subj.sub': 'أنشئ مادة وارفع محاضراتها وتابع نسبة إنجازك.', 'subj.new': 'مادة جديدة', 'subj.upload': 'رفع محاضرات',
+    'nb.title': 'الدفتر', 'nb.new': 'ملاحظة جديدة', 'nb.untitled': 'ملاحظة بدون عنوان',
+    'map.decksTab': 'المجموعات', 'map.tab': 'خريطة العقد', 'map.sub': 'أنشئ عقداً ملونة للملاحظات والمفاهيم والبطاقات واربطها وارسم فوقها.',
+    'map.new': 'خريطة جديدة', 'map.addNode': 'إضافة عقدة', 'map.editNode': 'تعديل العقدة', 'map.fit': 'عرض الكل', 'map.study': 'دراسة البطاقات',
+    'map.modeSelect': 'العقد', 'map.modeDraw': 'رسم', 'map.sectionNodes': 'إنشاء عقدة', 'map.sectionCards': 'مكتبة البطاقات',
+    'node.type': 'نوع العقدة', 'node.title': 'العنوان', 'node.noteBody': 'المحتوى', 'node.padStyle': 'نمط البطاقة',
+    'node.pad.glass': 'زجاجي', 'node.pad.solid': 'ملون كامل', 'node.pad.sticky': 'ورقة لاصقة', 'node.pad.outline': 'إطار', 'node.pad.pill': 'ناعم',
+    'node.textSize': 'حجم النص', 'node.align': 'المحاذاة',
+    'node.card': 'سؤال وجواب', 'node.note': 'ملاحظة', 'node.concept': 'مفهوم', 'node.formula': 'معادلة / كود',
+    'node.checklist': 'قائمة مهام', 'node.summary': 'ملخص', 'node.question': 'سؤال', 'node.link': 'رابط مرجعي',
+    'sem.sub': 'أعدّ عروضاً وسيمينارات احترافية بقوالب وأشكال ووضع عرض ملء الشاشة.',
+    'sem.new': 'عرض جديد', 'sem.emptyTitle': 'أنشئ أول سيمينار لك', 'sem.emptyText': 'اختر قالباً مميزاً وأضف النصوص والأشكال والصور ثم اعرضه بملء الشاشة.',
+    'sem.present': 'عرض تقديمي', 'sem.export': 'تصدير HTML', 'sem.addSlide': 'شريحة جديدة', 'sem.layout': 'تخطيط', 'sem.template': 'القالب',
+    'sem.addText': 'نص', 'sem.addShape': 'شكل', 'sem.addImage': 'صورة', 'sem.addCallout': 'ملاحظة مميزة',
+    'sem.slides': 'الشرائح', 'sem.inspector': 'التنسيق', 'sem.bg': 'خلفية الشريحة', 'sem.fill': 'تعبئة', 'sem.stroke': 'حدود', 'sem.textCol': 'لون النص', 'sem.fontSize': 'حجم الخط', 'sem.radius': 'الزوايا', 'sem.opacity': 'الشفافية',
+    'sem.dupSlide': 'تكرار الشريحة', 'sem.delSlide': 'حذف الشريحة', 'sem.delEl': 'حذف العنصر', 'sem.bringFront': 'للأمام', 'sem.sendBack': 'للخلف',
+    'sem.titlePh': 'سمينار بدون عنوان', 'sem.presentHint': '← / → تنقل · Space التالي · Esc خروج', 'sem.exported': 'تم تصدير العرض',
+    'sem.tpl.academic': 'بحث أكاديمي', 'sem.tpl.medical': 'طبي وعلمي', 'sem.tpl.pitch': 'عرض مشروع', 'sem.tpl.minimal': 'تحريري أنيق',
+    'sem.tpl.cyber': 'تقني داكن', 'sem.tpl.botanical': 'طبيعي هادئ', 'sem.tpl.sunset': 'غروب إبداعي', 'sem.tpl.blank': 'فارغ نظيف',
+    'sem.lay.title': 'غلاف رئيسي', 'sem.lay.content': 'عنوان ومحتوى', 'sem.lay.twoCol': 'عمودان', 'sem.lay.stat': 'رقم بارز', 'sem.lay.quote': 'اقتباس', 'sem.lay.blank': 'فارغ',
+    'inbox.sub': 'التحديثات الجديدة وملاحظات الإصدارات والإعلانات.', 'inbox.unread': 'غير مقروء', 'inbox.updates': 'التحديثات',
+    'inbox.markAll': 'تحديد الكل كمقروء', 'inbox.markRead': 'تمت القراءة', 'inbox.emptyTitle': 'صندوق التحديثات فارغ', 'inbox.emptyText': 'ستظهر التحديثات والإعلانات الجديدة هنا تلقائياً.',
+    'upd.availTitle': 'الإصدار {v} من Planorwise متوفر', 'upd.availBody': 'تحديث جديد جاهز للتنزيل والتثبيت بضغطة زر واحدة.',
+    'upd.banner': 'تحديث جديد v{v} متوفر الآن!', 'upd.updateNow': 'تحديث الآن', 'upd.check': 'التحقق من التحديثات',
+    'upd.checking': 'جارٍ التحقق…', 'upd.upToDate': 'محدّث', 'upd.upToDateTitle': 'أنت تستخدم أحدث إصدار', 'upd.upToDateSub': 'تحقق في أي وقت لمعرفة الإصدارات الجديدة.',
+    'upd.downloading': 'جارٍ تنزيل التحديث…', 'upd.verifying': 'جارٍ التحقق بمحرك Rust…', 'upd.installing': 'جارٍ التثبيت وإعادة التشغيل…', 'upd.err': 'فشل التحقق من التحديث',
+    'acct.title': 'حسابك', 'acct.loginTitle': 'مرحباً بعودتك', 'acct.signupTitle': 'إنشاء حساب جديد', 'acct.needPro': 'أنشئ حساب Planorwise الخاص بك وفعّل خطة Pro عبر FIB.',
+    'acct.login': 'تسجيل الدخول', 'acct.signup': 'حساب جديد', 'acct.name': 'الاسم', 'acct.email': 'البريد الإلكتروني', 'acct.password': 'كلمة المرور',
+    'acct.loginBtn': 'دخول', 'acct.signupBtn': 'إنشاء الحساب', 'acct.active': 'خطة Pro مفعّلة', 'acct.until': 'مفعّل حتى {d}',
+    'acct.daysLeft': 'يوم متبقٍ|أيام متبقية', 'acct.profile': 'الملف الشخصي', 'acct.check': 'تحديث الحالة', 'acct.logout': 'تسجيل الخروج', 'acct.manage': 'الحساب',
+    'fib.title': 'الترقية إلى Planorwise Pro — $5',
+    'fib.lead': 'أرسل 5$ عبر FIB (بنك العراق الأول) إلى الرقم أدناه، ثم أرسل تفاصيل التحويل.',
+    'fib.numberLabel': 'رقم FIB', 'fib.amount': '$5 / شهرياً', 'fib.copyNum': 'نسخ الرقم', 'fib.copiedNum': 'تم نسخ رقم FIB',
+    'fib.senderName': 'اسم المرسل أو رقم هاتف FIB', 'fib.senderPh': 'مثال: 0750 XXX XXXX أو اسمك الكامل',
+    'fib.note': 'رقم العملية أو ملاحظة (اختياري)', 'fib.notePh': 'مرجع عملية FIB',
+    'fib.submit': 'أرسلت 5$ عبر FIB', 'fib.pendingTitle': 'تم استلام طلب الدفع — التفعيل خلال 24 ساعة',
+    'fib.pendingText': 'شكراً لك! فور وصول وتأكيد تحويل 5$ عبر FIB إلى 7514499567 سيتم تفعيل خطة Pro لحسابك خلال 24 ساعة.',
+    'fib.submittedToast': 'تم الإرسال! سيتم تفعيل خطة Pro خلال 24 ساعة.',
+    'fib.haveKey': 'هل لديك مفتاح ترخيص؟',
+    'gd.title': 'المزامنة مع Google Drive', 'gd.sub': 'احفظ بيانات حسابك وملاحظاتك وعروضك وملفات PDF داخل حسابك في Google Drive.',
+    'gd.connect': 'ربط Google Drive', 'gd.disconnect': 'فصل الربط', 'gd.syncNow': 'مزامنة الآن', 'gd.restore': 'استعادة من Drive',
+    'gd.connected': 'متصل بحساب {email}', 'gd.notConnected': 'غير متصل', 'gd.lastSync': 'آخر مزامنة: {d}', 'gd.pdfs': '{n} ملف PDF متزامن',
+    'gd.auto': 'مزامنة التغييرات تلقائياً مع Google Drive', 'gd.clientId': 'معرّف Google OAuth Client ID',
+    'gd.clientIdHint': 'ألصق معرّف Google Desktop OAuth Client ID للاتصال المباشر بحساب Drive الخاص بك.',
+    'gd.syncing': 'جارٍ المزامنة مع Google Drive…', 'gd.synced': 'تمت المزامنة مع Google Drive!', 'gd.restored': 'تمت استعادة البيانات والملفات من Google Drive!', 'gd.err': 'خطأ في مزامنة Google Drive',
+  };
+
+  const DICT = { en, ckb, ar };
 
   const MONTHS = {
     en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     ckb: ['کانوونی دووەم', 'شوبات', 'ئازار', 'نیسان', 'ئایار', 'حوزەیران', 'تەممووز', 'ئاب', 'ئەیلوول', 'تشرینی یەکەم', 'تشرینی دووەم', 'کانوونی یەکەم'],
+    ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
   };
   const MONTHS_SHORT = {
     en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     ckb: MONTHS.ckb,
+    ar: MONTHS.ar,
   };
   const DAYS = {
     en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
     ckb: ['یەکشەممە', 'دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی', 'شەممە'],
+    ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
   };
   const DAYS_SHORT = {
     en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     ckb: ['یەک', 'دوو', 'سێ', 'چوار', 'پێنج', 'هەینی', 'شەممە'],
+    ar: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
   };
 
   let lang = 'en';
 
   function setLang(l) { lang = DICT[l] ? l : 'en'; }
   function getLang() { return lang; }
-  function dir() { return lang === 'ckb' ? 'rtl' : 'ltr'; }
+  function dir() { return (lang === 'ckb' || lang === 'ar') ? 'rtl' : 'ltr'; }
 
   function t(key, vars) {
     let s = DICT[lang][key];
@@ -732,7 +948,6 @@
   const weekday = (i) => DAYS[lang][i];
   const weekdayShort = (i) => DAYS_SHORT[lang][i];
 
-  // long: Wednesday, 3 December 2026 · dayMonth: 3 Dec · monthYear: December 2026
   function fmtDate(ts, style) {
     const d = new Date(ts);
     const day = d.getDate();
@@ -742,6 +957,11 @@
       if (style === 'dayMonth') return `${day}ی ${MONTHS.ckb[m]}`;
       if (style === 'monthYear') return `${MONTHS.ckb[m]}ی ${y}`;
       return `${DAYS.ckb[d.getDay()]}، ${day}ی ${MONTHS.ckb[m]}ی ${y}`;
+    }
+    if (lang === 'ar') {
+      if (style === 'dayMonth') return `${day} ${MONTHS.ar[m]}`;
+      if (style === 'monthYear') return `${MONTHS.ar[m]} ${y}`;
+      return `${DAYS.ar[d.getDay()]}، ${day} ${MONTHS.ar[m]} ${y}`;
     }
     if (style === 'dayMonth') return `${day} ${MONTHS_SHORT.en[m]}`;
     if (style === 'monthYear') return `${MONTHS.en[m]} ${y}`;

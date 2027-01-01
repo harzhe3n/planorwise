@@ -1,13 +1,16 @@
-// Card & Knowledge Map: an interactive canvas for flashcards, notes, concepts,
-// formulas, checklists, summaries, questions, and reference links — each with
-// custom colors and curved labeled connections.
+// Card & Knowledge Map: an organized, distraction-free visual canvas with
+// 8 node types, 12 colours, 5 pad styles (Glass, Solid, Sticky, Outline, Pill),
+// custom text size/alignment, curved labeled links, AND a world-space Drawing
+// Pencil & Highlighter layer right on the map.
 import { t, ic, esc, store, modal, prompt, confirmBox, toast, uid, clamp, emptyState, debounce } from '../core.js';
 
 export const NODE_COLORS = [
   { id: 'violet', hex: '#8b5cf6' },
   { id: 'blue', hex: '#3b82f6' },
   { id: 'cyan', hex: '#06b6d4' },
+  { id: 'teal', hex: '#14b8a6' },
   { id: 'emerald', hex: '#10b981' },
+  { id: 'lime', hex: '#84cc16' },
   { id: 'amber', hex: '#f59e0b' },
   { id: 'orange', hex: '#f97316' },
   { id: 'coral', hex: '#f43f5e' },
@@ -15,6 +18,8 @@ export const NODE_COLORS = [
   { id: 'indigo', hex: '#6366f1' },
   { id: 'slate', hex: '#64748b' },
 ];
+
+export const PAD_STYLES = ['glass', 'solid', 'sticky', 'outline', 'pill'];
 
 export const NODE_TYPES = [
   { id: 'card', icon: 'cards', defaultColor: '' },
@@ -26,6 +31,8 @@ export const NODE_TYPES = [
   { id: 'question', icon: 'help', defaultColor: 'orange' },
   { id: 'link', icon: 'link', defaultColor: 'blue' },
 ];
+
+const DRAW_INKS = ['#f43f5e', '#f97316', '#facc15', '#10b981', '#06b6d4', '#3b82f6', '#a78bfa', '#ec4899', '#f8fafc', '#18181b'];
 
 export function resolveNodeColor(color, fallback) {
   if (typeof color === 'string' && color) {
@@ -41,14 +48,18 @@ export function resolveNodeColor(color, fallback) {
 
 let host = null;
 let opts = {};
-let mapId = null; // open map
-let M = null; // working copy of the open map
+let mapId = null;
+let M = null;
 let view = { x: 80, y: 60, z: 1 };
-let sel = null; // { kind: 'node' | 'link', id }
-let act = null; // pointer action in progress
-let fresh = null; // node id to animate in
+let sel = null;
+let act = null;
+let fresh = null;
 let q = '';
 let deckF = '';
+let toolMode = 'select'; // select | draw
+let drawTool = 'pen'; // pen | brush | eraser
+let drawColor = '#a78bfa';
+let drawSize = 3;
 
 const ZMIN = 0.25;
 const ZMAX = 2.5;
@@ -86,8 +97,6 @@ function liveLinks() {
   return M ? M.links.filter((l) => ids.has(l.a) && ids.has(l.b)) : [];
 }
 
-/* ------------------------------------------------------------------ */
-
 let lastSig = '';
 
 export function renderMap(root, o = {}) {
@@ -111,6 +120,7 @@ function rebuild() {
   if (!stored) M = null;
   else if (!M || M.id !== stored.id) { M = clone(stored); view = { x: 80, y: 60, z: 1, ...(stored.view || {}) }; }
   else if ((stored.updated || 0) > (M.updated || 0)) M = clone(stored);
+  if (M && !Array.isArray(M.strokes)) M.strokes = [];
 
   const nodes = liveNodes();
   const cardNodes = nodes.filter((n) => nodeTypeOf(n) === 'card');
@@ -128,22 +138,32 @@ function rebuild() {
         ${M ? `<button class="icon-btn" id="cmRename" title="${esc(t('common.rename'))}">${ic('edit')}</button>
         <button class="icon-btn danger" id="cmDel" title="${esc(t('map.delete'))}">${ic('trash')}</button>` : ''}
       </div>
-      ${M ? `<div class="cm-quick-types">${NODE_TYPES.map((nt) => `<button class="cm-qt" data-addtype="${nt.id}" title="${esc(t(`node.${nt.id}`))}" style="--nc:${resolveNodeColor(nt.defaultColor)}">${ic(nt.icon)}<span>${esc(t(`node.${nt.id}`))}</span></button>`).join('')}</div>` : ''}
-      <div class="cm-filter">
-        <label class="search">${ic('search')}<input class="input" id="cmQ" placeholder="${esc(t('common.search'))}" value="${esc(q)}"></label>
-        <select class="input" id="cmDeck"><option value="">${esc(t('cards.allDecks'))}</option>
-          ${decks.map((d) => `<option value="${esc(d.id)}" ${d.id === deckF ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>
-      </div>
-      <small class="muted cm-libhint">${esc(t('map.libHint'))}</small>
-      <div class="cm-lib">${lib.length ? lib.map((c) => `<div class="cm-item${onMap.has(c.id) ? ' on' : ''}" draggable="${M ? 'true' : 'false'}" data-card="${esc(c.id)}" style="--dc:${deckColor(c)}">
-          <b>${esc(c.front)}</b><small class="muted">${esc(c.back)}</small>${onMap.has(c.id) ? `<span class="cm-on">${ic('check')}</span>` : ''}</div>`).join('')
-        : `<p class="muted small">${esc(S.cards.length ? t('map.noMatch') : t('map.noCards'))}</p>`}</div>
+
+      ${M ? `<details class="cm-sec" open>
+        <summary>${ic('layers')}<span>${esc(t('map.sectionNodes'))}</span></summary>
+        <div class="cm-quick-types">${NODE_TYPES.map((nt) => `<button class="cm-qt" data-addtype="${nt.id}" title="${esc(t(`node.${nt.id}`))}" style="--nc:${resolveNodeColor(nt.defaultColor)}">${ic(nt.icon)}<span>${esc(t(`node.${nt.id}`))}</span></button>`).join('')}</div>
+      </details>` : ''}
+
+      <details class="cm-sec cm-sec-lib" open>
+        <summary>${ic('cards')}<span>${esc(t('map.sectionCards'))}</span><small class="muted">${lib.length}</small></summary>
+        <div class="cm-filter">
+          <label class="search">${ic('search')}<input class="input" id="cmQ" placeholder="${esc(t('common.search'))}" value="${esc(q)}"></label>
+          <select class="input" id="cmDeck"><option value="">${esc(t('cards.allDecks'))}</option>
+            ${decks.map((d) => `<option value="${esc(d.id)}" ${d.id === deckF ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>
+        </div>
+        <div class="cm-lib">${lib.length ? lib.map((c) => `<div class="cm-item${onMap.has(c.id) ? ' on' : ''}" draggable="${M ? 'true' : 'false'}" data-card="${esc(c.id)}" style="--dc:${deckColor(c)}">
+            <b>${esc(c.front)}</b><small class="muted">${esc(c.back)}</small>${onMap.has(c.id) ? `<span class="cm-on">${ic('check')}</span>` : ''}</div>`).join('')
+          : `<p class="muted small">${esc(S.cards.length ? t('map.noMatch') : t('map.noCards'))}</p>`}</div>
+      </details>
     </aside>
+
     <div class="cm-stage">
       ${M ? `<div class="cm-tools">
+        <div class="seg small">
+          <button class="seg-b${toolMode === 'select' ? ' on' : ''}" data-cmode="select">${ic('layers')}<span>${esc(t('map.modeSelect'))}</span></button>
+          <button class="seg-b${toolMode === 'draw' ? ' on' : ''}" data-cmode="draw">${ic('pen')}<span>${esc(t('map.modeDraw'))}</span></button>
+        </div>
         <button class="btn primary sm" id="cmAdd">${ic('plus')}<span>${esc(t('map.addNode'))}</span></button>
-        <button class="btn ghost sm" id="cmAddNote">${ic('note')}<span>${esc(t('node.note'))}</span></button>
-        <button class="btn ghost sm" id="cmAddCheck">${ic('checklist')}<span>${esc(t('node.checklist'))}</span></button>
         <span class="cm-count muted">${esc(t('map.count', { n: nodes.length, m: liveLinks().length }))}</span>
         <span class="grow"></span>
         <button class="icon-btn" id="cmOut" title="${esc(t('study.zoomOut'))}">${ic('zoomOut')}</button>
@@ -152,13 +172,28 @@ function rebuild() {
         <button class="icon-btn" id="cmFit" title="${esc(t('map.fit'))}">${ic('fit')}</button>
         <button class="btn sm" id="cmStudy" ${cardNodes.length ? '' : 'disabled'}>${ic('play')}<span>${esc(t('map.study'))}</span></button>
       </div>
-      <div class="cm-canvas" id="cmCanvas" tabindex="0">
+      <div class="cm-drawbar" id="cmDrawBar" ${toolMode === 'draw' ? '' : 'hidden'}>
+        <div class="seg small">
+          <button class="seg-b${drawTool === 'pen' ? ' on' : ''}" data-cdt="pen">${ic('pen')}<span>${esc(t('draw.pen'))}</span></button>
+          <button class="seg-b${drawTool === 'brush' ? ' on' : ''}" data-cdt="brush">${ic('highlighter')}<span>${esc(t('draw.brush'))}</span></button>
+          <button class="seg-b${drawTool === 'eraser' ? ' on' : ''}" data-cdt="eraser">${ic('eraser')}<span>${esc(t('draw.eraser'))}</span></button>
+        </div>
+        <i class="sep"></i>
+        <div class="ink-dots">${DRAW_INKS.map((c) => `<button class="ink-dot${drawColor === c ? ' on' : ''}" data-cdc="${c}" style="background:${c}"></button>`).join('')}</div>
+        <i class="sep"></i>
+        <div class="ink-sizes">${[2, 4, 8].map((w) => `<button class="ink-sz${drawSize === w ? ' on' : ''}" data-cdw="${w}"><i style="width:${w + 4}px;height:${w + 4}px"></i></button>`).join('')}</div>
+        <span class="grow"></span>
+        <button class="icon-btn sm" id="cmDUndo" title="${esc(t('common.undo'))}">${ic('undo')}</button>
+        <button class="btn ghost sm danger" id="cmDClear">${ic('trash')}<span>${esc(t('plan.clear'))}</span></button>
+      </div>
+      <div class="cm-canvas${toolMode === 'draw' ? ' draw-on' : ''}" id="cmCanvas" tabindex="0">
         <div class="cm-world" id="cmWorld">
           <svg class="cm-links" id="cmLinks"></svg>
+          <svg class="cm-sketches" id="cmSketches"></svg>
           <div class="cm-nodes" id="cmNodes"></div>
           <div class="cm-labels" id="cmLabels"></div>
         </div>
-        ${nodes.length ? '' : `<div class="cm-empty">${ic('layers')}<b>${esc(t('map.emptyTitle'))}</b><span>${esc(t('map.emptyText'))}</span></div>`}
+        ${nodes.length || (M.strokes && M.strokes.length) ? '' : `<div class="cm-empty">${ic('layers')}<b>${esc(t('map.emptyTitle'))}</b><span>${esc(t('map.emptyText'))}</span></div>`}
         <div class="cm-hint muted">${esc(t('map.hint'))}</div>
         <div class="cm-pop" id="cmPop" hidden></div>
       </div>` : `<div class="cm-canvas blank">${emptyState('layers', t('map.firstTitle'), t('map.firstText'),
@@ -213,6 +248,9 @@ function nodeHtml(n) {
   const nt = NODE_TYPES.find((x) => x.id === type) || NODE_TYPES[0];
   const isSel = sel && sel.kind === 'node' && sel.id === n.id;
   const col = nodeColorOf(n);
+  const pad = n.pad || 'glass';
+  const ts = n.ts || 'md';
+  const ta = n.ta || 'start';
   let headerLeft = t(`node.${type}`);
   let headerRight = '';
   let bodyHtml = '';
@@ -230,7 +268,7 @@ function nodeHtml(n) {
     bodyHtml = renderTypedNodeBody(type, n, false);
   }
 
-  return `<div class="cm-node t-${type}${n.flipped ? ' flipped' : ''}${isSel ? ' sel' : ''}${fresh === n.id ? ' fresh' : ''}" data-node="${esc(n.id)}"
+  return `<div class="cm-node t-${type} pad-${pad} ts-${ts} ta-${ta}${n.flipped ? ' flipped' : ''}${isSel ? ' sel' : ''}${fresh === n.id ? ' fresh' : ''}" data-node="${esc(n.id)}"
       style="left:${n.x}px;top:${n.y}px;--dc:${col}">
     <div class="cm-n-top"><span class="cm-n-ic">${ic(nt.icon)}</span><span>${esc(headerLeft)}</span>${headerRight ? `<em>${esc(headerRight)}</em>` : ''}</div>
     ${bodyHtml}
@@ -245,17 +283,43 @@ function nodeHtml(n) {
   </div>`;
 }
 
+function strokePath(pts) {
+  if (!pts || !pts.length) return '';
+  if (pts.length === 1) return `M${pts[0][0]} ${pts[0][1]} l0.1 0`;
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mx = (pts[i][0] + pts[i + 1][0]) / 2;
+    const my = (pts[i][1] + pts[i + 1][1]) / 2;
+    d += ` Q${pts[i][0]} ${pts[i][1]} ${mx} ${my}`;
+  }
+  const last = pts[pts.length - 1];
+  return `${d} L${last[0]} ${last[1]}`;
+}
+
+function drawSketches(tempStroke) {
+  const svg = host && host.querySelector('#cmSketches');
+  if (!svg || !M) return;
+  const list = (M.strokes || []).concat(tempStroke ? [tempStroke] : []);
+  svg.innerHTML = list.map((s) => {
+    const brush = s.tool === 'brush';
+    const w = brush ? (s.w || 4) * 3.6 : (s.w || 3);
+    const op = brush ? 0.34 : 0.92;
+    return `<path class="cm-sk" d="${strokePath(s.pts)}" stroke="${esc(s.color || '#a78bfa')}" stroke-width="${w}" stroke-opacity="${op}"/>`;
+  }).join('');
+}
+
 function drawWorld() {
   host.querySelector('#cmNodes').innerHTML = liveNodes().map(nodeHtml).join('');
   fresh = null;
   applyView();
   drawLinks();
+  drawSketches();
 }
 
 function centerOf(id) {
   const n = byId(M.nodes, id);
   const elx = host.querySelector(`.cm-node[data-node="${CSS.escape(id)}"]`);
-  const w = elx ? elx.offsetWidth : 230;
+  const w = elx ? elx.offsetWidth : 244;
   const h = elx ? elx.offsetHeight : 96;
   return { x: n.x + w / 2, y: n.y + h / 2 };
 }
@@ -321,7 +385,7 @@ function fit() {
   for (const n of nodes) {
     const e = host.querySelector(`.cm-node[data-node="${CSS.escape(n.id)}"]`);
     x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y);
-    x1 = Math.max(x1, n.x + (e ? e.offsetWidth : 230)); y1 = Math.max(y1, n.y + (e ? e.offsetHeight : 96));
+    x1 = Math.max(x1, n.x + (e ? e.offsetWidth : 244)); y1 = Math.max(y1, n.y + (e ? e.offsetHeight : 96));
   }
   const pad = 60;
   const z = clamp(Math.min((c.clientWidth - pad * 2) / (x1 - x0), (c.clientHeight - pad * 2) / (y1 - y0)), ZMIN, 1.4);
@@ -333,9 +397,9 @@ function fit() {
 function freeSpot() {
   const c = host.querySelector('#cmCanvas');
   const mid = toWorld(c.getBoundingClientRect().left + c.clientWidth / 2, c.getBoundingClientRect().top + c.clientHeight / 2);
-  const p = { x: mid.x - 115, y: mid.y - 48 };
+  const p = { x: mid.x - 122, y: mid.y - 48 };
   for (let i = 0; i < 40; i++) {
-    if (!M.nodes.some((n) => Math.abs(n.x - p.x) < 210 && Math.abs(n.y - p.y) < 110)) break;
+    if (!M.nodes.some((n) => Math.abs(n.x - p.x) < 220 && Math.abs(n.y - p.y) < 110)) break;
     p.x += 40 * ((i % 4) + 1) * (i % 2 ? -1 : 1);
     p.y += 30 * (i % 3 === 0 ? 1 : -0.5);
   }
@@ -344,12 +408,12 @@ function freeSpot() {
 
 /* ---------------- editing ---------------- */
 
-function addCardNode(cardId, pos, color = '') {
+function addCardNode(cardId, pos, extra = {}) {
   if (!M) return;
   const existing = M.nodes.find((n) => nodeTypeOf(n) === 'card' && n.cardId === cardId);
   if (existing) { sel = { kind: 'node', id: existing.id }; focusNode(existing); drawWorld(); return; }
   const p = pos || freeSpot();
-  const n = { id: uid('n'), type: 'card', cardId, color, x: Math.round(p.x), y: Math.round(p.y), flipped: false };
+  const n = { id: uid('n'), type: 'card', cardId, color: '', pad: 'glass', ts: 'md', ta: 'start', ...extra, x: Math.round(p.x), y: Math.round(p.y), flipped: false };
   M.nodes.push(n);
   fresh = n.id;
   sel = { kind: 'node', id: n.id };
@@ -360,7 +424,7 @@ function addCardNode(cardId, pos, color = '') {
 function addTypedNode(data, pos) {
   if (!M) return;
   const p = pos || freeSpot();
-  const n = { id: uid('n'), ...data, x: Math.round(p.x), y: Math.round(p.y) };
+  const n = { id: uid('n'), pad: 'glass', ts: 'md', ta: 'start', ...data, x: Math.round(p.x), y: Math.round(p.y) };
   M.nodes.push(n);
   fresh = n.id;
   sel = { kind: 'node', id: n.id };
@@ -370,7 +434,7 @@ function addTypedNode(data, pos) {
 
 function focusNode(n) {
   const c = host.querySelector('#cmCanvas');
-  view.x = c.clientWidth / 2 - (n.x + 115) * view.z;
+  view.x = c.clientWidth / 2 - (n.x + 122) * view.z;
   view.y = c.clientHeight / 2 - (n.y + 48) * view.z;
   applyView();
   saveView();
@@ -394,7 +458,7 @@ function duplicateNode(id) {
     if (!c) return;
     const newCid = uid('c');
     api.upsert('cards', { ...c, id: newCid, created: Date.now() }).then(() => {
-      addCardNode(newCid, { x: n.x + 36, y: n.y + 36 }, n.color || '');
+      addCardNode(newCid, { x: n.x + 36, y: n.y + 36 }, { color: n.color || '', pad: n.pad || 'glass', ts: n.ts || 'md', ta: n.ta || 'start' });
     });
   } else {
     addTypedNode({ ...clone(n), id: undefined }, { x: n.x + 36, y: n.y + 36 });
@@ -418,18 +482,26 @@ function updateCount() {
 function colorPop(n) {
   const pop = host.querySelector('#cmPop');
   const elx = host.querySelector(`.cm-node[data-node="${CSS.escape(n.id)}"]`);
-  const w = elx ? elx.offsetWidth : 230;
+  const w = elx ? elx.offsetWidth : 244;
   pop.style.left = `${view.x + (n.x + w / 2) * view.z}px`;
-  pop.style.top = `${Math.max(8, view.y + n.y * view.z - 48)}px`;
+  pop.style.top = `${Math.max(8, view.y + n.y * view.z - 84)}px`;
   pop.hidden = false;
-  pop.innerHTML = `<div class="cm-cpick">${NODE_COLORS.map((c) => `<button class="cdot${n.color === c.id ? ' on' : ''}" data-nc="${c.id}" style="background:${c.hex}" title="${esc(c.id)}"></button>`).join('')}
-    ${nodeTypeOf(n) === 'card' ? `<button class="icon-btn sm" data-nc="" title="${esc(t('common.reset'))}">${ic('refresh')}</button>` : ''}</div>`;
+  pop.innerHTML = `<div class="cm-style-pop">
+    <div class="cm-cpick">${NODE_COLORS.map((c) => `<button class="cdot${n.color === c.id ? ' on' : ''}" data-nc="${c.id}" style="background:${c.hex}"></button>`).join('')}</div>
+    <div class="cm-pad-row">
+      ${PAD_STYLES.map((ps) => `<button class="chip sm${(n.pad || 'glass') === ps ? ' on' : ''}" data-np="${ps}">${esc(t(`node.pad.${ps}`))}</button>`).join('')}
+      <i class="sep"></i>
+      ${['sm', 'md', 'lg'].map((sz) => `<button class="chip sm${(n.ts || 'md') === sz ? ' on' : ''}" data-nts="${sz}">${sz.toUpperCase()}</button>`).join('')}
+    </div>
+  </div>`;
   pop.querySelectorAll('[data-nc]').forEach((b) => b.addEventListener('mousedown', (e) => {
-    e.preventDefault();
-    n.color = b.dataset.nc;
-    hidePop();
-    save();
-    drawWorld();
+    e.preventDefault(); n.color = b.dataset.nc; save(); drawWorld(); colorPop(n);
+  }));
+  pop.querySelectorAll('[data-np]').forEach((b) => b.addEventListener('mousedown', (e) => {
+    e.preventDefault(); n.pad = b.dataset.np; save(); drawWorld(); colorPop(n);
+  }));
+  pop.querySelectorAll('[data-nts]').forEach((b) => b.addEventListener('mousedown', (e) => {
+    e.preventDefault(); n.ts = b.dataset.nts; save(); drawWorld(); colorPop(n);
   }));
 }
 
@@ -462,7 +534,6 @@ function hidePop() {
   if (pop) pop.hidden = true;
 }
 
-// Unified Add / Edit Node modal supporting all 8 node types + custom colors!
 function nodeDialog(editNode, pos, initialType = 'card') {
   const S = store.S;
   const decks = S.decks.slice().sort((a, b) => (b.created || 0) - (a.created || 0));
@@ -470,6 +541,9 @@ function nodeDialog(editNode, pos, initialType = 'card') {
   let curType = isEdit ? nodeTypeOf(editNode) : initialType;
   const ntDef = (id) => NODE_TYPES.find((x) => x.id === id) || NODE_TYPES[0];
   let curColor = isEdit ? (editNode.color || '') : ntDef(curType).defaultColor;
+  let curPad = isEdit ? (editNode.pad || 'glass') : 'glass';
+  let curTs = isEdit ? (editNode.ts || 'md') : 'md';
+  let curTa = isEdit ? (editNode.ta || 'start') : 'start';
   const existingCard = isEdit && curType === 'card' ? card(editNode.cardId) : null;
 
   const body = document.createElement('div');
@@ -521,10 +595,17 @@ function nodeDialog(editNode, pos, initialType = 'card') {
   body.innerHTML = `
     ${isEdit && curType === 'card' ? '' : `<div class="field"><span>${esc(t('node.type'))}</span>
       <div class="nd-types">${NODE_TYPES.filter((x) => (!isEdit || x.id !== 'card')).map((nt) => `<button type="button" class="nd-type${nt.id === curType ? ' on' : ''}" data-nt="${nt.id}" style="--nc:${resolveNodeColor(nt.defaultColor)}">${ic(nt.icon)}<span>${esc(t(`node.${nt.id}`))}</span></button>`).join('')}</div></div>`}
-    <div class="field"><span>${esc(t('common.color'))}</span>
-      <div class="color-dots">
-        ${NODE_COLORS.map((c) => `<button type="button" class="cdot${curColor === c.id ? ' on' : ''}" data-nc="${c.id}" style="background:${c.hex}" title="${esc(c.id)}"></button>`).join('')}
-      </div></div>
+    <div class="nd-style-grid">
+      <div class="field"><span>${esc(t('common.color'))}</span>
+        <div class="color-dots">${NODE_COLORS.map((c) => `<button type="button" class="cdot${curColor === c.id ? ' on' : ''}" data-nc="${c.id}" style="background:${c.hex}"></button>`).join('')}</div></div>
+      <div class="field"><span>${esc(t('node.padStyle'))}</span>
+        <div class="seg small">${PAD_STYLES.map((ps) => `<button type="button" class="seg-b${curPad === ps ? ' on' : ''}" data-np="${ps}">${esc(t(`node.pad.${ps}`))}</button>`).join('')}</div></div>
+      <div class="field"><span>${esc(t('node.textSize'))} &amp; ${esc(t('node.align'))}</span>
+        <div class="row-btns">
+          <div class="seg small">${['sm', 'md', 'lg'].map((sz) => `<button type="button" class="seg-b${curTs === sz ? ' on' : ''}" data-nts="${sz}">${sz.toUpperCase()}</button>`).join('')}</div>
+          <div class="seg small">${[['start', '≡'], ['center', '═']].map(([a, sym]) => `<button type="button" class="seg-b${curTa === a ? ' on' : ''}" data-nta="${a}">${sym}</button>`).join('')}</div>
+        </div></div>
+    </div>
     <div id="ndFields"></div>`;
 
   buildFields();
@@ -544,28 +625,38 @@ function nodeDialog(editNode, pos, initialType = 'card') {
     curColor = b.dataset.nc;
     body.querySelectorAll('[data-nc]').forEach((x) => x.classList.toggle('on', x === b));
   }));
+  body.querySelectorAll('[data-np]').forEach((b) => b.addEventListener('click', () => {
+    curPad = b.dataset.np;
+    body.querySelectorAll('[data-np]').forEach((x) => x.classList.toggle('on', x === b));
+  }));
+  body.querySelectorAll('[data-nts]').forEach((b) => b.addEventListener('click', () => {
+    curTs = b.dataset.nts;
+    body.querySelectorAll('[data-nts]').forEach((x) => x.classList.toggle('on', x === b));
+  }));
+  body.querySelectorAll('[data-nta]').forEach((b) => b.addEventListener('click', () => {
+    curTa = b.dataset.nta;
+    body.querySelectorAll('[data-nta]').forEach((x) => x.classList.toggle('on', x === b));
+  }));
 
   modal({
     title: isEdit ? t('map.editNode') : t('map.addNode'),
     icon: ntDef(curType).icon,
     wide: true,
     body,
-    onOpen: () => setTimeout(() => {
-      const first = body.querySelector('#ndFields input, #ndFields textarea');
-      if (first) first.focus();
-    }, 50),
+    onOpen: () => setTimeout(() => { const first = body.querySelector('#ndFields input, #ndFields textarea'); if (first) first.focus(); }, 50),
     actions: [
       { label: t('common.cancel'), kind: 'ghost' },
       {
         label: t('common.save'), kind: 'primary', submit: true,
         onClick: async () => {
+          const stylePatch = { color: curColor, pad: curPad, ts: curTs, ta: curTa };
           if (curType === 'card') {
             const front = body.querySelector('#mdF').value.trim();
             const back = body.querySelector('#mdB').value.trim();
             if (!front) { body.querySelector('#mdF').focus(); return false; }
             if (isEdit && existingCard) {
               await api.upsert('cards', { ...existingCard, front, back });
-              editNode.color = curColor;
+              Object.assign(editNode, stylePatch);
               save();
               drawWorld();
               return true;
@@ -577,7 +668,7 @@ function nodeDialog(editNode, pos, initialType = 'card') {
             }
             const id = uid('c');
             await api.upsert('cards', { id, deckId, front, back, box: 0, due: 0, right: 0, wrong: 0, created: Date.now() });
-            addCardNode(id, pos, curColor);
+            addCardNode(id, pos, stylePatch);
             return true;
           }
 
@@ -587,24 +678,24 @@ function nodeDialog(editNode, pos, initialType = 'card') {
             const rawLines = body.querySelector('#ndItems').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
             if (!title && !rawLines.length) { body.querySelector('#ndItems').focus(); return false; }
             const oldMap = new Map((isEdit && Array.isArray(editNode.items) ? editNode.items : []).map((x) => [x.text, !!x.done]));
-            patch = { type: 'checklist', title, items: rawLines.map((text) => ({ text, done: oldMap.get(text) || false })), color: curColor || 'emerald' };
+            patch = { type: 'checklist', title, items: rawLines.map((text) => ({ text, done: oldMap.get(text) || false })), ...stylePatch, color: curColor || 'emerald' };
           } else if (curType === 'formula') {
             const title = body.querySelector('#ndTitle').value.trim();
             const btxt = body.querySelector('#ndBody').value.trim();
             const note = body.querySelector('#ndNote').value.trim();
             if (!btxt && !title) { body.querySelector('#ndBody').focus(); return false; }
-            patch = { type: 'formula', title, body: btxt, note, color: curColor || 'cyan' };
+            patch = { type: 'formula', title, body: btxt, note, ...stylePatch, color: curColor || 'cyan' };
           } else if (curType === 'link') {
             const title = body.querySelector('#ndTitle').value.trim();
             const url = body.querySelector('#ndUrl').value.trim();
             const btxt = body.querySelector('#ndBody').value.trim();
             if (!title && !url) { body.querySelector('#ndUrl').focus(); return false; }
-            patch = { type: 'link', title, url, body: btxt, color: curColor || 'blue' };
+            patch = { type: 'link', title, url, body: btxt, ...stylePatch, color: curColor || 'blue' };
           } else {
             const title = body.querySelector('#ndTitle').value.trim();
             const btxt = body.querySelector('#ndBody').value.trim();
             if (!title && !btxt) { body.querySelector('#ndTitle').focus(); return false; }
-            patch = { type: curType, title, body: btxt, color: curColor || ntDef(curType).defaultColor || 'violet' };
+            patch = { type: curType, title, body: btxt, ...stylePatch, color: curColor || ntDef(curType).defaultColor || 'violet' };
           }
 
           if (isEdit) {
@@ -625,7 +716,7 @@ async function newMap() {
   const name = await prompt(t('map.new'), '', { placeholder: t('map.namePh') });
   if (!name) return;
   const id = uid('m');
-  await api.upsert('maps', { id, name, nodes: [], links: [], view: { x: 80, y: 60, z: 1 }, created: Date.now(), updated: Date.now() });
+  await api.upsert('maps', { id, name, nodes: [], links: [], strokes: [], view: { x: 80, y: 60, z: 1 }, created: Date.now(), updated: Date.now() });
   mapId = id;
   M = null;
   rebuild();
@@ -653,7 +744,7 @@ function bind() {
   $('#cmDeck').addEventListener('change', (e) => { deckF = e.target.value; rebuild(); });
 
   host.querySelectorAll('[data-addtype]').forEach((b) => b.addEventListener('click', () => {
-    if (M) nodeDialog(null, null, b.dataset.addtype);
+    if (M) { toolMode = 'select'; nodeDialog(null, null, b.dataset.addtype); }
   }));
   host.querySelectorAll('.cm-item').forEach((it) => {
     it.addEventListener('click', () => { if (M) addCardNode(it.dataset.card); else toast(t('map.makeFirst'), 'info'); });
@@ -661,9 +752,38 @@ function bind() {
   });
 
   if (!M) return;
-  $('#cmAdd').addEventListener('click', () => nodeDialog(null, null, 'card'));
-  $('#cmAddNote').addEventListener('click', () => nodeDialog(null, null, 'note'));
-  $('#cmAddCheck').addEventListener('click', () => nodeDialog(null, null, 'checklist'));
+  host.querySelectorAll('[data-cmode]').forEach((b) => b.addEventListener('click', () => {
+    toolMode = b.dataset.cmode;
+    host.querySelectorAll('[data-cmode]').forEach((x) => x.classList.toggle('on', x === b));
+    $('#cmDrawBar').hidden = toolMode !== 'draw';
+    $('#cmCanvas').classList.toggle('draw-on', toolMode === 'draw');
+  }));
+  host.querySelectorAll('[data-cdt]').forEach((b) => b.addEventListener('click', () => {
+    drawTool = b.dataset.cdt;
+    host.querySelectorAll('[data-cdt]').forEach((x) => x.classList.toggle('on', x === b));
+  }));
+  host.querySelectorAll('[data-cdc]').forEach((b) => b.addEventListener('click', () => {
+    drawColor = b.dataset.cdc;
+    if (drawTool === 'eraser') {
+      drawTool = 'pen';
+      host.querySelectorAll('[data-cdt]').forEach((x) => x.classList.toggle('on', x.dataset.cdt === 'pen'));
+    }
+    host.querySelectorAll('[data-cdc]').forEach((x) => x.classList.toggle('on', x === b));
+  }));
+  host.querySelectorAll('[data-cdw]').forEach((b) => b.addEventListener('click', () => {
+    drawSize = Number(b.dataset.cdw);
+    host.querySelectorAll('[data-cdw]').forEach((x) => x.classList.toggle('on', x === b));
+  }));
+  $('#cmDUndo').addEventListener('click', () => {
+    if (M.strokes && M.strokes.length) { M.strokes.pop(); save(); drawSketches(); }
+  });
+  $('#cmDClear').addEventListener('click', async () => {
+    if (M.strokes && M.strokes.length && await confirmBox(t('draw.clearConfirm'), t('plan.clear'))) {
+      M.strokes = []; save(); drawSketches();
+    }
+  });
+
+  $('#cmAdd').addEventListener('click', () => nodeDialog(null, null, 'note'));
   $('#cmIn').addEventListener('click', () => zoomAt(view.z * 1.2));
   $('#cmOut').addEventListener('click', () => zoomAt(view.z / 1.2));
   $('#cmFit').addEventListener('click', fit);
@@ -684,7 +804,7 @@ function bind() {
     e.preventDefault();
     e.stopPropagation();
     const p = toWorld(e.clientX, e.clientY);
-    addCardNode(id, { x: p.x - 115, y: p.y - 30 });
+    addCardNode(id, { x: p.x - 122, y: p.y - 30 });
   });
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
@@ -693,6 +813,7 @@ function bind() {
   }, { passive: false });
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('dblclick', (e) => {
+    if (toolMode === 'draw') return;
     const under = document.elementFromPoint(e.clientX, e.clientY) || e.target;
     const nd = under.closest('.cm-node');
     if (nd) {
@@ -705,9 +826,10 @@ function bind() {
     }
     if (under.closest('.cm-label, .cm-pop, .cm-hit, .cm-port')) return;
     const p = toWorld(e.clientX, e.clientY);
-    nodeDialog(null, { x: p.x - 115, y: p.y - 30 }, 'note');
+    nodeDialog(null, { x: p.x - 122, y: p.y - 30 }, 'note');
   });
   canvas.addEventListener('click', (e) => {
+    if (toolMode === 'draw') return;
     const chk = e.target.closest('.cm-node [data-chk]');
     if (chk) {
       const id = chk.closest('.cm-node').dataset.node;
@@ -774,26 +896,44 @@ function selectNode(id) {
   drawLinks();
 }
 
+function eraseSketchAt(wx, wy) {
+  if (!M.strokes || !M.strokes.length) return;
+  const r2 = (18 / view.z) ** 2;
+  const kept = M.strokes.filter((s) => !(s.pts || []).some(([x, y]) => (x - wx) ** 2 + (y - wy) ** 2 <= r2));
+  if (kept.length !== M.strokes.length) { M.strokes = kept; drawSketches(); return true; }
+  return false;
+}
+
 function onDown(e) {
   if (e.button !== 0 || e.target.closest('button, a, .cm-pop, input')) return;
   const canvas = host.querySelector('#cmCanvas');
-  const port = e.target.closest('[data-port]');
-  const nodeEl = e.target.closest('.cm-node');
   hidePop();
-  if (port && nodeEl) {
-    act = { type: 'link', from: nodeEl.dataset.node };
-    canvas.classList.add('linking');
-  } else if (nodeEl) {
-    const n = byId(M.nodes, nodeEl.dataset.node);
-    act = { type: 'node', id: n.id, sx: e.clientX, sy: e.clientY, ox: n.x, oy: n.y, moved: false, el: nodeEl };
-  } else if (e.target.closest('.cm-hit, .cm-label')) {
-    return;
+  if (toolMode === 'draw') {
+    const p = toWorld(e.clientX, e.clientY);
+    if (drawTool === 'eraser') {
+      act = { type: 'erase', dirty: !!eraseSketchAt(p.x, p.y) };
+    } else {
+      act = { type: 'sketch', stroke: { id: uid('sk'), tool: drawTool, color: drawColor, w: drawSize, pts: [[Math.round(p.x), Math.round(p.y)]] } };
+      drawSketches(act.stroke);
+    }
   } else {
-    act = { type: 'pan', sx: e.clientX, sy: e.clientY, ox: view.x, oy: view.y, moved: false };
-    canvas.classList.add('panning');
+    const port = e.target.closest('[data-port]');
+    const nodeEl = e.target.closest('.cm-node');
+    if (port && nodeEl) {
+      act = { type: 'link', from: nodeEl.dataset.node };
+      canvas.classList.add('linking');
+    } else if (nodeEl) {
+      const n = byId(M.nodes, nodeEl.dataset.node);
+      act = { type: 'node', id: n.id, sx: e.clientX, sy: e.clientY, ox: n.x, oy: n.y, moved: false, el: nodeEl };
+    } else if (e.target.closest('.cm-hit, .cm-label')) {
+      return;
+    } else {
+      act = { type: 'pan', sx: e.clientX, sy: e.clientY, ox: view.x, oy: view.y, moved: false };
+      canvas.classList.add('panning');
+    }
   }
   canvas.focus({ preventScroll: true });
-  try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* pointer already gone */ }
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* gone */ }
   const move = (ev) => onMove(ev);
   const up = (ev) => {
     canvas.removeEventListener('pointermove', move);
@@ -808,7 +948,18 @@ function onDown(e) {
 
 function onMove(e) {
   if (!act) return;
-  if (act.type === 'pan') {
+  if (act.type === 'sketch') {
+    const p = toWorld(e.clientX, e.clientY);
+    const pts = act.stroke.pts;
+    const last = pts[pts.length - 1];
+    if (Math.hypot(p.x - last[0], p.y - last[1]) > 3) {
+      pts.push([Math.round(p.x), Math.round(p.y)]);
+      drawSketches(act.stroke);
+    }
+  } else if (act.type === 'erase') {
+    const p = toWorld(e.clientX, e.clientY);
+    if (eraseSketchAt(p.x, p.y)) act.dirty = true;
+  } else if (act.type === 'pan') {
     if (Math.abs(e.clientX - act.sx) + Math.abs(e.clientY - act.sy) > 3) act.moved = true;
     view.x = act.ox + e.clientX - act.sx;
     view.y = act.oy + e.clientY - act.sy;
@@ -838,7 +989,14 @@ function onUp(e) {
   const canvas = host.querySelector('#cmCanvas');
   if (!a || !canvas) return;
   canvas.classList.remove('panning', 'linking');
-  if (a.type === 'pan') {
+  if (a.type === 'sketch') {
+    M.strokes = M.strokes || [];
+    M.strokes.push(a.stroke);
+    drawSketches();
+    save();
+  } else if (a.type === 'erase') {
+    if (a.dirty) save();
+  } else if (a.type === 'pan') {
     if (a.moved) saveView(); else selectNode(null);
   } else if (a.type === 'node') {
     a.el.classList.remove('dragging');

@@ -6,6 +6,7 @@ import timer from './views/timer.js';
 import planner from './views/planner.js';
 import study from './views/study.js';
 import cards from './views/cards.js';
+import seminar from './views/seminar.js';
 import rooms from './views/rooms.js';
 import tasks from './views/tasks.js';
 import stats from './views/stats.js';
@@ -15,17 +16,18 @@ import settings from './views/settings.js';
 import account from './views/account.js';
 
 const VIEWS = [
-  ['home', 'home', home],
-  ['timer', 'timer', timer],
-  ['planner', 'grid', planner],
-  ['study', 'book', study],
-  ['cards', 'cards', cards],
-  ['rooms', 'users', rooms],
-  ['tasks', 'tasks', tasks],
-  ['stats', 'chart', stats],
-  ['shortcuts', 'keyboard', shortcuts],
-  ['inbox', 'inbox', inbox],
-  ['settings', 'sliders', settings],
+  ['home', 'home', home, 'workspace'],
+  ['timer', 'timer', timer, 'workspace'],
+  ['planner', 'grid', planner, 'workspace'],
+  ['study', 'book', study, 'create'],
+  ['cards', 'cards', cards, 'create'],
+  ['seminar', 'window', seminar, 'create'],
+  ['rooms', 'users', rooms, 'connect'],
+  ['tasks', 'tasks', tasks, 'connect'],
+  ['stats', 'chart', stats, 'connect'],
+  ['shortcuts', 'keyboard', shortcuts, 'system'],
+  ['inbox', 'inbox', inbox, 'system'],
+  ['settings', 'sliders', settings, 'system'],
 ];
 
 // Pages that are not in the sidebar.
@@ -37,12 +39,53 @@ const viewRoot = document.getElementById('view');
 const nav = document.getElementById('nav');
 const sideTimer = document.getElementById('sideTimer');
 const updateBanner = document.getElementById('updateBanner');
+const splashEl = document.getElementById('appSplash');
+const chEl = document.getElementById('pwCrosshair');
+const splashStart = Date.now();
 let cur = null;
 let pending = false;
 let lang = null;
 let wasLocked = false;
 let updState = null;
 let bannerDismissed = '';
+let chMode = 'off';
+let chRaf = 0;
+let chPos = { x: -100, y: -100 };
+
+function hideSplash() {
+  if (!splashEl || splashEl.dataset.gone) return;
+  splashEl.dataset.gone = '1';
+  const wait = Math.max(0, 820 - (Date.now() - splashStart));
+  setTimeout(() => {
+    splashEl.classList.add('out');
+    setTimeout(() => splashEl.remove(), 420);
+  }, wait);
+}
+if (splashEl) splashEl.addEventListener('click', () => { splashEl.classList.add('out'); setTimeout(() => splashEl.remove(), 250); });
+
+function applyCrosshair(mode) {
+  chMode = mode || 'off';
+  if (!chEl) return;
+  const active = chMode !== 'off';
+  chEl.hidden = !active;
+  chEl.dataset.mode = chMode;
+  document.body.classList.toggle('custom-ch', active);
+}
+document.addEventListener('mousemove', (e) => {
+  if (chMode === 'off' || !chEl) return;
+  chPos.x = e.clientX;
+  chPos.y = e.clientY;
+  if (!chRaf) {
+    chRaf = requestAnimationFrame(() => {
+      chRaf = 0;
+      chEl.style.transform = `translate3d(${chPos.x}px, ${chPos.y}px, 0)`;
+      if (chEl.classList.contains('idle')) chEl.classList.remove('idle');
+    });
+  }
+}, { passive: true });
+document.addEventListener('mouseleave', () => { if (chEl) chEl.classList.add('idle'); });
+document.addEventListener('mousedown', () => { if (chEl && chMode !== 'off') chEl.classList.add('down'); });
+document.addEventListener('mouseup', () => { if (chEl && chMode !== 'off') chEl.classList.remove('down'); });
 
 function applyLook(S) {
   const s = S.settings;
@@ -56,12 +99,22 @@ function applyLook(S) {
   document.body.dataset.theme = s.theme;
   document.body.classList.toggle('locked', !unlocked());
   document.body.classList.toggle('eco', s.ecoMode !== false);
+  html.style.setProperty('--app-fs', `${(14 * (s.appFontScale || 1)).toFixed(1)}px`);
+  html.style.setProperty('--note-fs', `${s.noteFontSize || 15}px`);
+  applyCrosshair(s.crosshair || 'off');
+  const spTag = document.getElementById('spTag');
+  if (spTag) spTag.textContent = t('splash.tag');
   document.title = `Planorwise · ${t(`nav.${router.id || 'home'}`)}`;
 }
 
 function buildNav() {
-  nav.innerHTML = VIEWS.map(([id, icon], i) => `<button class="nav-item${id === router.id ? ' on' : ''}" data-go="${id}" title="${esc(`${t(`nav.${id}`)}${i < 10 ? `  (Ctrl+${(i + 1) % 10})` : ''}`)}">
-    ${ic(icon)}<span>${esc(t(`nav.${id}`))}</span>${id === 'cards' ? '<em class="nav-badge" data-badge="cards"></em>' : id === 'inbox' ? '<em class="nav-badge hot" data-badge="inbox"></em>' : ''}</button>`).join('');
+  let lastSec = '';
+  nav.innerHTML = VIEWS.map(([id, icon, _mod, sec], i) => {
+    const hdr = sec && sec !== lastSec ? `<div class="nav-sec">${esc(t(`sec.${sec}`))}</div>` : '';
+    lastSec = sec;
+    return `${hdr}<button class="nav-item${id === router.id ? ' on' : ''}" data-go="${id}" title="${esc(`${t(`nav.${id}`)}${i < 10 ? `  (Ctrl+${(i + 1) % 10})` : ''}`)}">
+      ${ic(icon)}<span>${esc(t(`nav.${id}`))}</span>${id === 'cards' ? '<em class="nav-badge" data-badge="cards"></em>' : id === 'inbox' ? '<em class="nav-badge hot" data-badge="inbox"></em>' : ''}</button>`;
+  }).join('');
   document.querySelector('.brand').innerHTML = `${ICONS.logo('brand-logo')}${ICONS.wordmark}`;
   sideTimer.innerHTML = `<button class="st-play" data-r="play"></button>
     <button class="st-info" data-r="open"><span class="st-time" data-r="time">00:00</span><span class="st-task"><i class="dot"></i><span data-r="task"></span></span></button>`;
@@ -267,4 +320,5 @@ api.getState().then((st) => {
   const start = location.hash.slice(1);
   wasLocked = !unlocked();
   go(findView(start) ? start : 'home');
+  hideSplash();
 });

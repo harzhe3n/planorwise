@@ -1,5 +1,6 @@
-// Settings: language, look & themes (25 themes with category filter), widget,
-// days & goal, alerts, performance (Eco Mode + Rust engine), updates, data and about.
+// Settings: language (English, Kurdish, Arabic), application behaviour
+// (app text size, notes text size, custom crosshair), look & 35 themes,
+// performance & updates, Google Drive sync, widget, days & goal, alerts, data & about.
 import { t, ic, esc, FT, store, toast, router } from '../core.js';
 
 let el = null;
@@ -10,7 +11,6 @@ const THEMES = [
   { id: 'violet', cat: 'dark' },
   { id: 'glass', cat: 'dark' },
   { id: 'ocean', cat: 'dark' },
-  { id: 'aurora', cat: 'vibrant' },
   { id: 'midnight', cat: 'dark' },
   { id: 'dracula', cat: 'dark' },
   { id: 'nord', cat: 'dark' },
@@ -20,10 +20,19 @@ const THEMES = [
   { id: 'amber', cat: 'dark' },
   { id: 'espresso', cat: 'dark' },
   { id: 'forest', cat: 'dark' },
+  { id: 'terracotta', cat: 'dark' },
+  { id: 'cobalt', cat: 'dark' },
+  { id: 'plum', cat: 'dark' },
+  { id: 'copper', cat: 'dark' },
+  { id: 'jade', cat: 'dark' },
+  { id: 'graphite', cat: 'dark' },
+  { id: 'aurora', cat: 'vibrant' },
   { id: 'sunset', cat: 'vibrant' },
   { id: 'rose', cat: 'vibrant' },
   { id: 'neon', cat: 'vibrant' },
   { id: 'cyberpunk', cat: 'vibrant' },
+  { id: 'turquoise', cat: 'vibrant' },
+  { id: 'bubblegum', cat: 'vibrant' },
   { id: 'clear', cat: 'vibrant' },
   { id: 'paper', cat: 'light' },
   { id: 'sand', cat: 'light' },
@@ -32,8 +41,11 @@ const THEMES = [
   { id: 'sakura', cat: 'light' },
   { id: 'arctic', cat: 'light' },
   { id: 'lavender', cat: 'light' },
+  { id: 'pistachio', cat: 'light' },
+  { id: 'ochre', cat: 'light' },
 ];
 
+const CROSSHAIRS = ['off', 'dot', 'crosshair', 'ring', 'precision'];
 const upd = (patch) => api.updateSettings(patch);
 
 function sw(id, on) {
@@ -53,6 +65,7 @@ function miniWidget(theme) {
 function render() {
   if (!el) return;
   const s = store.S.settings;
+  const gd = store.S.gdrive || {};
   const shownThemes = themeCat === 'all' ? THEMES : THEMES.filter((x) => x.cat === themeCat);
   el.innerHTML = `
     <header class="page-head"><div><h1>${esc(t('nav.settings'))}</h1><p class="muted">${esc(t('set.sub'))}</p></div></header>
@@ -63,14 +76,23 @@ function render() {
 
     <section class="card">
       <div class="card-head"><h2>${ic('globe')}${esc(t('set.language'))}</h2></div>
-      <div class="lang-pick">
+      <div class="lang-pick three">
         <button class="lang${s.language === 'en' ? ' on' : ''}" data-lang="en"><b>English</b><small>Aa</small></button>
         <button class="lang${s.language === 'ckb' ? ' on' : ''}" data-lang="ckb" dir="rtl"><b>کوردی</b><small>سۆرانی</small></button>
+        <button class="lang${s.language === 'ar' ? ' on' : ''}" data-lang="ar" dir="rtl"><b>العربية</b><small>عربي</small></button>
       </div>
     </section>
 
     <section class="card">
-      <div class="card-head"><h2>${ic('palette')}${esc(t('set.look'))}</h2>
+      <div class="card-head"><h2>${ic('sliders')}${esc(t('set.behaviour'))}</h2></div>
+      <p class="muted small" style="margin-bottom:8px">${esc(t('set.behaviourHint'))}</p>
+      ${row('h1', t('set.appText'), t('set.appTextHint'), `<input type="range" class="range" id="appFs" min="0.8" max="1.5" step="0.05" value="${s.appFontScale || 1}"><span class="val" id="appFsVal">${Math.round((s.appFontScale || 1) * 100)}%</span>`)}
+      ${row('note', t('set.noteText'), t('set.noteTextHint'), `<input type="range" class="range" id="noteFs" min="12" max="26" step="1" value="${s.noteFontSize || 15}"><span class="val" id="noteFsVal">${s.noteFontSize || 15}px</span>`)}
+      ${row('target', t('set.crosshair'), t('set.crosshairHint'), `<div class="seg small ch-seg">${CROSSHAIRS.map((k) => `<button class="seg-b${(s.crosshair || 'off') === k ? ' on' : ''}" data-ch="${k}">${esc(t(`ch.${k}`))}</button>`).join('')}</div>`)}
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>${ic('palette')}${esc(t('set.look'))} <span class="badge">${THEMES.length}</span></h2>
         <div class="seg small">${[['dark', 'moon'], ['light', 'sun'], ['auto', 'monitor']].map(([k, icon]) => `<button class="seg-b${s.appearance === k ? ' on' : ''}" data-app="${k}">${ic(icon)}${esc(t(`app.${k}`))}</button>`).join('')}</div></div>
       <div class="theme-bar">
         <p class="muted small">${esc(t('set.themeHint'))}</p>
@@ -78,7 +100,7 @@ function render() {
           ${['all', 'dark', 'vibrant', 'light'].map((c) => `<button class="seg-b${themeCat === c ? ' on' : ''}" data-tcat="${c}">${esc(t(`theme.cat.${c}`))}</button>`).join('')}
         </div>
       </div>
-      <div class="theme-grid">${shownThemes.map((th, i) => `<button class="theme-tile${s.theme === th.id ? ' on' : ''}" data-theme-pick="${th.id}" style="--d:${Math.min(i, 12) * 20}ms">
+      <div class="theme-grid">${shownThemes.map((th, i) => `<button class="theme-tile${s.theme === th.id ? ' on' : ''}" data-theme-pick="${th.id}" style="--d:${Math.min(i, 12) * 15}ms">
         ${miniWidget(th.id)}<span>${esc(t(`theme.${th.id}`))}${s.theme === th.id ? ic('check') : ''}</span></button>`).join('')}</div>
     </section>
 
@@ -91,6 +113,9 @@ function render() {
         <div class="set-text"><b>${esc(t('nav.inbox'))}</b><small class="muted">${esc(t('inbox.sub'))}</small></div>
         <div class="set-ctl"><button class="btn sm" id="openInbox">${ic('inbox')}<span>${esc(t('nav.inbox'))}</span></button>
           <button class="btn ghost sm" id="checkUpd">${ic('refresh')}<span>${esc(t('upd.check'))}</span></button></div></div>
+      <div class="set-row"><span class="set-ic">${ic('folder')}</span>
+        <div class="set-text"><b>${esc(t('gd.title'))}</b><small class="muted">${esc(gd.connected ? t('gd.connected', { email: gd.email || 'Drive' }) : t('gd.sub'))}</small></div>
+        <div class="set-ctl"><button class="btn sm" id="openGd">${ic('link')}<span>${esc(gd.connected ? t('acct.manage') : t('gd.connect'))}</span></button></div></div>
     </section>
 
     <section class="card">
@@ -151,11 +176,22 @@ function bind() {
   click('[data-tcat]', (b) => { themeCat = b.dataset.tcat; render(); });
   click('[data-theme-pick]', (b) => upd({ theme: b.dataset.themePick }));
   click('[data-layout]', (b) => upd({ layout: b.dataset.layout }));
-  const range = (id, valId, fmt, key) => {
+  click('[data-ch]', (b) => upd({ crosshair: b.dataset.ch }));
+  const range = (id, valId, fmt, key, liveFn) => {
     const r = q(`#${id}`);
-    r.addEventListener('input', () => { q(`#${valId}`).textContent = fmt(Number(r.value)); });
+    r.addEventListener('input', () => {
+      const v = Number(r.value);
+      q(`#${valId}`).textContent = fmt(v);
+      if (liveFn) liveFn(v);
+    });
     r.addEventListener('change', () => upd({ [key]: Number(r.value) }));
   };
+  range('appFs', 'appFsVal', (v) => `${Math.round(v * 100)}%`, 'appFontScale', (v) => {
+    document.documentElement.style.setProperty('--app-fs', `${(14 * v).toFixed(1)}px`);
+  });
+  range('noteFs', 'noteFsVal', (v) => `${v}px`, 'noteFontSize', (v) => {
+    document.documentElement.style.setProperty('--note-fs', `${v}px`);
+  });
   range('opacity', 'opacityVal', FT.pct, 'opacity');
   range('scale', 'scaleVal', FT.pct, 'widgetScale');
   range('goal', 'goalVal', (v) => FT.fmtDur(v * FT.HOUR), 'dailyGoalHours');
@@ -173,6 +209,7 @@ function bind() {
   q('#weekStart').addEventListener('change', (e) => upd({ weekStartsOn: Number(e.target.value) }));
   q('#eye').addEventListener('change', (e) => upd({ eyeReminderMin: Number(e.target.value) }));
   q('#acctOpen').addEventListener('click', () => router.go('account'));
+  q('#openGd').addEventListener('click', () => router.go('account'));
   q('#openInbox').addEventListener('click', () => router.go('inbox'));
   q('#checkUpd').addEventListener('click', async () => {
     const res = await api.checkUpdates();

@@ -62,7 +62,7 @@ code { font-family: Consolas, monospace; font-size: 13px; background: var(--card
     </div>
 
     <div class="card">
-      <div class="top"><div class="tabs"><button class="on" data-t="keys">Keys</button><button data-t="users">Accounts</button><button data-t="updates">Updates &amp; Inbox</button></div>
+      <div class="top"><div class="tabs"><button class="on" data-t="payments">FIB Payments <span id="pCnt" class="ok"></span></button><button data-t="users">Accounts</button><button data-t="keys">Keys</button><button data-t="updates">Updates &amp; Inbox</button></div>
         <input id="q" placeholder="Search" style="max-width:240px"></div>
       <div id="updBox" class="hide" style="margin-top:14px">
         <div class="row" style="margin-bottom:10px">
@@ -87,7 +87,7 @@ code { font-family: Consolas, monospace; font-size: 13px; background: var(--card
 </div>
 <script>
 let KEY = sessionStorage.getItem('pwak') || '';
-let data = null; let tab = 'keys';
+let data = null; let tab = 'payments';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const day = (t) => (t ? new Date(t).toLocaleString() : '—');
@@ -100,12 +100,22 @@ async function api(path, body) {
 async function load() {
   data = await api('/api/admin/overview');
   $('#sUsers').textContent = data.stats.users; $('#sPro').textContent = data.stats.pro; $('#sKeys').textContent = data.stats.unused;
+  $('#pCnt').textContent = data.stats.pendingFib ? `(${data.stats.pendingFib})` : '';
   draw();
 }
 function draw() {
   const q = $('#q').value.toLowerCase();
   $('#updBox').classList.toggle('hide', tab !== 'updates');
-  if (tab === 'keys') {
+  if (tab === 'payments') {
+    const rows = (data.payments || []).filter((p) => !q || (p.email + p.name + p.sender + p.note).toLowerCase().includes(q));
+    $('#tbl').innerHTML = '<tr><th>User</th><th>FIB Sender / Ref</th><th>Amount</th><th>Status</th><th>Date</th><th></th></tr>' + rows.map((p) => `<tr>
+      <td><b>${esc(p.name)}</b><br><span class="muted">${esc(p.email)}</span></td>
+      <td><code>${esc(p.sender)}</code>${p.note ? `<br><span class="muted">${esc(p.note)}</span>` : ''}</td>
+      <td><b>$${p.amount || 5}</b> → <code>7514499567</code></td>
+      <td>${p.status === 'approved' ? '<span class="ok">Approved</span>' : p.status === 'rejected' ? '<span class="bad">Rejected</span>' : '<span style="color:#f59e0b;font-weight:600">Pending (24h)</span>'}</td>
+      <td class="muted">${day(p.created)}</td>
+      <td>${p.status === 'pending' ? `<button class="sm primary" data-fapp="${esc(p.id)}">Approve +30d</button> <button class="sm danger" data-frej="${esc(p.id)}">Reject</button>` : ''}</td></tr>`).join('');
+  } else if (tab === 'keys') {
     const rows = data.keys.filter((k) => !q || (k.key + k.note + k.usedByEmail).toLowerCase().includes(q));
     $('#tbl').innerHTML = '<tr><th>Key</th><th>Length</th><th>Note</th><th>Created</th><th>Status</th><th></th></tr>' + rows.map((k) => `<tr>
       <td><code>${esc(k.key)}</code> <button class="sm" data-copy="${esc(k.key)}">Copy</button></td><td>${k.days} days</td><td>${esc(k.note)}</td><td class="muted">${day(k.created)}</td>
@@ -166,6 +176,8 @@ $('#tbl').onclick = async (e) => {
   if (b.dataset.ban && confirm(b.dataset.b === '1' ? 'Block this account? It is signed out everywhere.' : 'Unblock this account?')) await api('/api/admin/user', { id: b.dataset.ban, banned: b.dataset.b === '1' });
   if (b.dataset.delrel) await api('/api/admin/update/delete', { id: b.dataset.delrel });
   if (b.dataset.delann) await api('/api/admin/announcement/delete', { id: b.dataset.delann });
+  if (b.dataset.fapp) await api('/api/admin/payment', { id: b.dataset.fapp, action: 'approve', days: 30 });
+  if (b.dataset.frej && confirm('Reject this FIB payment request?')) await api('/api/admin/payment', { id: b.dataset.frej, action: 'reject' });
   load();
 };
 if (KEY) open();

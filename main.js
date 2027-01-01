@@ -12,6 +12,7 @@ const { pathToFileURL } = require('url');
 const { execFile, spawn } = require('child_process');
 const I18N = require('./src/shared/i18n.js');
 const rustEngine = require('./rust-bridge.js');
+const createGDrive = require('./gdrive.js');
 
 const t = (k, v) => I18N.t(k, v);
 
@@ -33,10 +34,11 @@ const WIDGET_URL = 'app://bundle/src/widget.html';
 const THEME_IDS = [
   'violet', 'glass', 'ocean', 'aurora', 'midnight', 'sunset', 'forest', 'rose', 'neon', 'paper', 'sand', 'mono', 'clear',
   'cyberpunk', 'dracula', 'nord', 'catppuccin', 'emerald', 'crimson', 'amber', 'espresso', 'matcha', 'sakura', 'arctic', 'lavender',
+  'terracotta', 'cobalt', 'pistachio', 'plum', 'copper', 'turquoise', 'ochre', 'bubblegum', 'jade', 'graphite',
 ];
 const MODES = ['stopwatch', 'countdown', 'pomodoro'];
 const HOTKEY_ACTIONS = ['toggle', 'timestamp', 'widget', 'app', 'end'];
-const COLLECTIONS = ['plans', 'decks', 'cards', 'maps', 'subjects', 'docs', 'highlights', 'drawings', 'notebook', 'launchers'];
+const COLLECTIONS = ['plans', 'decks', 'cards', 'maps', 'subjects', 'docs', 'highlights', 'drawings', 'seminars', 'notebook', 'launchers'];
 
 const DEFAULT_SETTINGS = {
   language: 'en',
@@ -66,6 +68,11 @@ const DEFAULT_SETTINGS = {
   openAtLogin: false,
   ecoMode: true,
   autoCheckUpdates: true,
+  appFontScale: 1,
+  noteFontSize: 15,
+  crosshair: 'off',
+  gdriveClientId: '',
+  gdriveAutoSync: false,
   hotkeys: { toggle: 'Ctrl+Alt+Space', timestamp: 'Ctrl+Alt+T', widget: 'Ctrl+Alt+W', app: 'Ctrl+Alt+O', end: 'Ctrl+Alt+E' },
   lastTask: '',
   nextSessionName: '',
@@ -217,6 +224,7 @@ function fromRaw(raw) {
     widget: raw.widget || null,
     heartbeat: Number(raw.heartbeat) || 0,
     account: isPlainObject(raw.account) ? raw.account : {},
+    gdrive: isPlainObject(raw.gdrive) ? raw.gdrive : {},
     inbox: isPlainObject(raw.inbox) ? {
       readIds: Array.isArray(raw.inbox.readIds) ? raw.inbox.readIds.slice(0, 200) : [],
       items: Array.isArray(raw.inbox.items) ? raw.inbox.items.slice(0, 60) : [],
@@ -286,8 +294,8 @@ function stateFor(contents) {
       sessions: state.sessions.filter((s) => s.end > since),
     };
   }
-  const { notes, account, ...rest } = state;
-  return { ...rest, license: licenseInfo() };
+  const { notes, account, gdrive, ...rest } = state;
+  return { ...rest, license: licenseInfo(), gdrive: gdriveMgr ? gdriveMgr.status() : { connected: false } };
 }
 
 function sendState() {
@@ -326,10 +334,15 @@ function num(v, lo, hi, def) {
 
 function sanitizeSettings(s) {
   const d = DEFAULT_SETTINGS;
-  s.language = s.language === 'ckb' ? 'ckb' : 'en';
+  s.language = ['en', 'ckb', 'ar'].includes(s.language) ? s.language : 'en';
   s.appearance = ['dark', 'light', 'auto'].includes(s.appearance) ? s.appearance : 'dark';
   s.theme = THEME_IDS.includes(s.theme) ? s.theme : 'violet';
   s.layout = s.layout === 'classic' ? 'classic' : 'stacked';
+  s.appFontScale = num(s.appFontScale, 0.8, 1.5, 1);
+  s.noteFontSize = Math.round(num(s.noteFontSize, 12, 26, 15));
+  s.crosshair = ['off', 'dot', 'crosshair', 'ring', 'precision'].includes(s.crosshair) ? s.crosshair : 'off';
+  s.gdriveClientId = typeof s.gdriveClientId === 'string' ? s.gdriveClientId.trim().slice(0, 200) : '';
+  s.gdriveAutoSync = !!s.gdriveAutoSync;
   s.dailyGoalHours = num(s.dailyGoalHours, 0.25, 24, d.dailyGoalHours);
   s.maxSessionHours = num(s.maxSessionHours, 0, 500, d.maxSessionHours);
   s.dayStartHour = Math.round(num(s.dayStartHour, 0, 12, 0));
@@ -1454,6 +1467,18 @@ const DEFAULT_SERVER = (PKG.planorwise && PKG.planorwise.server) || '';
 const OFFLINE_GRACE = 7 * 24 * HOUR;
 let accountBusy = null;
 let lastRemind = 0;
+let gdriveMgr = null;
+
+function initGDrive() {
+  if (gdriveMgr) return gdriveMgr;
+  gdriveMgr = createGDrive({
+    net, shell, safeStorage, libDir, commit, saveNow,
+    getState: () => state,
+    setState: (raw) => { state = fromRaw(raw); },
+    defaultClientId: (PKG.planorwise && PKG.planorwise.googleClientId) || '',
+  });
+  return gdriveMgr;
+}
 
 function acct() {
   if (!state.account || typeof state.account !== 'object') state.account = {};
@@ -1493,6 +1518,7 @@ function licenseInfo() {
   }
   return {
     active: status === 'active', status, signedIn, email: a.email || '', name: a.name || '', proUntil,
+    fibPending: a.fibPending || null,
     checkedAt: Number(a.checkedAt) || 0, server: a.server || '', devices: a.devices || [], maxDevices: a.maxDevices || 3,
     daysLeft: proUntil > now ? Math.ceil((proUntil - now) / (24 * HOUR)) : 0,
   };
@@ -1523,6 +1549,7 @@ function applyUser(u) {
   a.email = u.email;
   a.name = u.name;
   a.proUntil = u.proUntil || 0;
+  a.fibPending = u.fibPending || null;
   a.devices = u.devices || [];
   a.maxDevices = u.maxDevices || 3;
   a.checkedAt = Date.now();
@@ -1571,6 +1598,12 @@ async function accountAction(kind, p = {}) {
       await refreshAccount();
       commit();
       return { ok: true, license: licenseInfo() };
+    }
+    if (kind === 'fib') {
+      const r = await accountCall('/api/payment/fib', { method: 'POST', body: { sender: p.sender, note: p.note } });
+      if (r.user) applyUser(r.user);
+      commit();
+      return { ok: true, payment: r.payment, license: licenseInfo() };
     }
     if (kind === 'redeem') {
       const r = await accountCall('/api/license/redeem', { method: 'POST', body: { key: p.key } });
@@ -1794,8 +1827,26 @@ async function downloadAndInstallUpdate() {
 }
 
 function registerIpc() {
+  initGDrive();
   ipcMain.handle('account', (_e, kind, p) => accountAction(String(kind), p || {}));
   ipcMain.handle('account:token', () => (licenseInfo().active ? getToken() : ''));
+  ipcMain.handle('gdrive:status', () => gdriveMgr.status());
+  ipcMain.handle('gdrive:connect', (_e, cid) => gdriveMgr.connect(cid));
+  ipcMain.handle('gdrive:disconnect', () => gdriveMgr.disconnect());
+  ipcMain.handle('gdrive:sync', () => gdriveMgr.syncUp());
+  ipcMain.handle('gdrive:restore', () => gdriveMgr.restore());
+  ipcMain.handle('seminar:export', async (_e, name, html) => {
+    const safe = String(name || 'seminar').replace(/[<>:"/\\|?*]+/g, '').trim() || 'seminar';
+    const { canceled, filePath } = await dialog.showSaveDialog(mainWin || widget, {
+      title: t('sem.export'),
+      defaultPath: path.join(app.getPath('documents'), `${safe}.html`),
+      filters: [{ name: 'HTML Presentation', extensions: ['html'] }],
+    });
+    if (canceled || !filePath) return false;
+    fs.writeFileSync(filePath, String(html || ''), 'utf8');
+    shell.showItemInFolder(filePath);
+    return true;
+  });
   ipcMain.handle('state:get', (e) => stateFor(e.sender));
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), data: app.getPath('userData'), engine: rustEngine.info() }));
   ipcMain.handle('updates:get', () => ({ ...updateState, currentVersion: app.getVersion() }));

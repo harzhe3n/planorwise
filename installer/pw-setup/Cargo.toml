@@ -1,0 +1,12 @@
+[package]
+name = "planorwise-installer"
+version = "2.4.0"
+edition = "2021"
+description = "Planorwise animated custom installer (pencil, notes & nodes)"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

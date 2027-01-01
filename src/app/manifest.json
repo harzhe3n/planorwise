@@ -1,0 +1,13 @@
+{
+  "name": "Planorwise",
+  "short_name": "Planorwise",
+  "description": "Plan, focus, study, build knowledge nodes & seminars — synced with Google Drive.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#07060e",
+  "theme_color": "#8b5cf6",
+  "icons": [
+    { "src": "../../assets/icon-256.png", "sizes": "256x256", "type": "image/png" },
+    { "src": "../../assets/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
