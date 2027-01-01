@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Auto-updates a live Planorwise VPS server in place (preserves all accounts,
-# keys, rooms & FIB payments) and publishes v2.4.0 to the in-app Update Inbox.
+# Auto-updates Planorwise's live systemd service (`planorwise-rooms.service`)
+# in place, preserves all live data, and publishes v2.4.0 to Update Inbox.
 set -euo pipefail
 
 VER="2.4.0"
@@ -8,22 +8,36 @@ URL="https://github.com/harzhe3n/planorwise/releases/download/v2.4.0/Planorwise-
 SHA="e14551104d2d0cf88f6b0cbd281935ff83a0899171fc3571496a41327ea6576b"
 RAW="https://raw.githubusercontent.com/harzhe3n/planorwise/main/server"
 
-PID=$(pgrep -f "node.*server\.js" | head -n 1 || true)
-if [ -z "$PID" ]; then
-  echo "Could not find running node server.js process. Checking /opt/planorwise/server..."
-  SRV_DIR="/opt/planorwise/server"
-  ADMIN_KEY=""
-  PORT="8787"
-else
+UNIT=$(systemctl list-units --type=service --all --no-legend 2>/dev/null | awk '{print $1}' | grep -i planorwise | head -n 1 || true)
+if [ -z "$UNIT" ]; then
+  echo "ERROR: Could not find planorwise systemd service." >&2
+  exit 1
+fi
+
+SRV_DIR=$(systemctl show "$UNIT" -p WorkingDirectory --value || true)
+PID=$(systemctl show "$UNIT" -p MainPID --value || true)
+
+if [ -z "$SRV_DIR" ] && [ -n "$PID" ] && [ "$PID" != "0" ] && [ -e "/proc/$PID/cwd" ]; then
   SRV_DIR=$(readlink -f "/proc/$PID/cwd")
+fi
+
+ADMIN_KEY=""
+PORT="8787"
+if [ -n "$PID" ] && [ "$PID" != "0" ] && [ -r "/proc/$PID/environ" ]; then
   ADMIN_KEY=$(tr '\0' '\n' < "/proc/$PID/environ" | sed -n 's/^ADMIN_KEY=//p' | head -n 1 || true)
   PORT=$(tr '\0' '\n' < "/proc/$PID/environ" | sed -n 's/^PORT=//p' | head -n 1 || true)
   PORT="${PORT:-8787}"
 fi
+if [ -z "$ADMIN_KEY" ]; then
+  ENV_LINE=$(systemctl show "$UNIT" -p Environment --value || true)
+  ADMIN_KEY=$(echo "$ENV_LINE" | tr ' ' '\n' | sed -n 's/^ADMIN_KEY=//p' | head -n 1 || true)
+fi
 
-echo "==> Found server dir: $SRV_DIR (port $PORT)"
-if [ ! -d "$SRV_DIR" ]; then
-  echo "ERROR: Server directory $SRV_DIR does not exist." >&2
+echo "==> Service   : $UNIT (PID $PID)"
+echo "==> Server dir: $SRV_DIR (port $PORT)"
+if [ -z "$SRV_DIR" ] || [ ! -d "$SRV_DIR" ]; then
+  echo "ERROR: Could not determine valid server directory for $UNIT." >&2
+  systemctl cat "$UNIT"
   exit 1
 fi
 
@@ -34,23 +48,13 @@ if [ -d data ]; then
   echo "==> Backed up live data -> $SRV_DIR/$BAK"
 fi
 
-echo "==> Updating server.js, accounts.js, admin.html..."
+echo "==> Updating Planorwise server.js, accounts.js, admin.html..."
 curl -fsSL "$RAW/server.js" -o server.js
 curl -fsSL "$RAW/accounts.js" -o accounts.js
 curl -fsSL "$RAW/admin.html" -o admin.html
 
-echo "==> Restarting server..."
-UNIT=$(systemctl list-units --type=service --all --no-legend 2>/dev/null | awk '{print $1}' | grep -i planorwise | head -n 1 || true)
-if [ -n "$UNIT" ]; then
-  systemctl restart "$UNIT"
-  echo "==> Restarted systemd service: $UNIT"
-elif command -v pm2 >/dev/null 2>&1; then
-  pm2 restart all
-  echo "==> Restarted via pm2"
-else
-  echo "WARNING: Restart your node server.js process manually."
-fi
-
+echo "==> Restarting $UNIT..."
+systemctl restart "$UNIT"
 sleep 2
 
 if [ -n "$ADMIN_KEY" ]; then
@@ -62,7 +66,7 @@ if [ -n "$ADMIN_KEY" ]; then
   echo ""
   echo "==> Your ADMIN_KEY (for https://203-161-50-135.sslip.io/admin): $ADMIN_KEY"
 else
-  echo "WARNING: ADMIN_KEY not found in running process environment."
+  echo "WARNING: ADMIN_KEY not found in $UNIT environment."
 fi
 
 echo "==> Live /api/updates check:"
